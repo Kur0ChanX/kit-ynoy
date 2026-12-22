@@ -1,5 +1,5 @@
 {
- "impronta": "f9c0a7df",
+ "impronta": "c148d4ed",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -183,7 +183,7 @@
   },
   {
    "percorso": ".claude/hooks/ponte-riassunto.py",
-   "sha256": "40b650a3ad92e2d255184ca9e8bf8abf60d5a5aaec0a1ccda7d66c4c27609db3",
+   "sha256": "bfe080b5d5902c49b940e1eb8360d0187fdf524bef2a0c8e91a9d4574adc5b6a",
    "tipo": "uguale",
    "da": ".claude/hooks/ponte-riassunto.py"
   },
@@ -237,7 +237,7 @@
   },
   {
    "percorso": ".claude/hooks/titolo-giallo.py",
-   "sha256": "aa8dba9a433c14994997e564a57d8472f9fe64650594035631a7ac0a1934b8d1",
+   "sha256": "4dc3e2d046e8eafed521e63f8e058b11fde0d077fae206ca65f4aee66be6ae30",
    "tipo": "uguale",
    "da": ".claude/hooks/titolo-giallo.py"
   },
@@ -309,7 +309,7 @@
   },
   {
    "percorso": ".claude/skills/domande/SKILL.md",
-   "sha256": "4fe3531334c971c9660a62aac3a3e21a6405aab564185556901651a76053477b",
+   "sha256": "c6708178d9586674d9fdbfdb367ebfb0ebb550de7ace846ccb1c5be056b43287",
    "tipo": "uguale",
    "da": ".claude/skills/domande/SKILL.md"
   },
@@ -459,13 +459,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "0ba29009b3c855cb8d162ad6978dfb3923fd12fce3f5bb4fc3f53688421b25ba",
+   "sha256": "e25419c154ca4fc3388a0241358ba5fb97e237abee3585691d1818bf347e9443",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "dc0e830042aedea43a071c9b61f8e016f49fbcf582d34a2cc632120ed0ed3a41",
+   "sha256": "606b7200e2350227134f271e6c62cce3b700ede209bf82489b85ed0b4822a717",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -915,7 +915,7 @@
   },
   {
    "percorso": "tools/test-ponte-riassunto.py",
-   "sha256": "de0823ca9c62bb04357c1995563abb40c4af3c573b6da114445da2f4ce050121",
+   "sha256": "f3f8d43a0620c219af0233d1ac357a77cb14f0bdf97cc1d293327e7adf7b877e",
    "tipo": "uguale",
    "da": "tools/test-ponte-riassunto.py"
   },
@@ -1059,13 +1059,13 @@
   },
   {
    "percorso": "tools/test-titolo-giallo.py",
-   "sha256": "8cc5a128103dd2f6d17820b0bb26e9fbbbb06f9b526addc2c0dc157da51d2aa3",
+   "sha256": "1af953b4719d4bea001627f65f3d1a7b087d7108c3116229c39718258eabe493",
    "tipo": "uguale",
    "da": "tools/test-titolo-giallo.py"
   },
   {
    "percorso": "tools/test-titolo.py",
-   "sha256": "f26406edd69890ac0d8bac9c4a17a53039bb92a1337fc00a518625b1c1b39069",
+   "sha256": "ab193f26db0afa1a900cce2f82e555ff3c73b4263449cbae3aa70b77279127d0",
    "tipo": "uguale",
    "da": "tools/test-titolo.py"
   },
