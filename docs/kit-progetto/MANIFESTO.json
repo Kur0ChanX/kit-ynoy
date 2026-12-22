@@ -1,5 +1,5 @@
 {
- "impronta": "e8298f38",
+ "impronta": "5c232492",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -63,7 +63,7 @@
   },
   {
    "percorso": ".claude/hooks/da-solo.py",
-   "sha256": "99be619392388d569b776a74ae19853b9a676d95eeed896bca527be5f4cd1e85",
+   "sha256": "a3c02ee0a064d64ca64582f89be1a49e308890bfd1825f13e6d8305f0a618d24",
    "tipo": "uguale",
    "da": ".claude/hooks/da-solo.py"
   },
@@ -309,7 +309,7 @@
   },
   {
    "percorso": ".claude/skills/domande/SKILL.md",
-   "sha256": "f22c532b1a524772ec46d8d4e2e676e94aa8247340ba3be2d258a0e3bb0d6954",
+   "sha256": "68450a862675fcd731c5cf3b07ed742c3f8c70fede1a2faacaa006ba6b9fd9f2",
    "tipo": "uguale",
    "da": ".claude/skills/domande/SKILL.md"
   },
@@ -459,13 +459,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "6b7791bf43d4affb5ca8265c56e66399ccb5d1823a87c679d3d427338e578c97",
+   "sha256": "ccad9cbd56087350dfa9a3b06bbdf542a432d2589d443c0fcc72878ada43d781",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "7238695fd32e6487dddc2c7d79cac58cfb82783b4f2c632b1e50db48efad8fbc",
+   "sha256": "55007fef608669d0dfb66118a6184a50851f3cc966d224257737afc72c551ae2",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -711,7 +711,7 @@
   },
   {
    "percorso": "tools/test-da-solo.py",
-   "sha256": "b1b276adbc0f0b0d7841a3d691e2140aa7623ded7e56557e5bf14b21b0a628cf",
+   "sha256": "2b46b70eaba01f7760ef175245cf2166fd9ecad25939c725ea492018d2bddd83",
    "tipo": "uguale",
    "da": "tools/test-da-solo.py"
   },
