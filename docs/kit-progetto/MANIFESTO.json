@@ -1,5 +1,5 @@
 {
- "impronta": "37c693cf",
+ "impronta": "699977cc",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -465,13 +465,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "4f8875f2ef3e1e620c3ac027adb8bcfd6aa008e23d539c34485bee02ac24a730",
+   "sha256": "1a62274fb89431d1652479aa5d7f10a23a31a9553764f756969a62699484478e",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "dc791f6205f5b0e959d5f41ec05e610cc6544a67716d7f2285d2b4734d53d2dc",
+   "sha256": "8676f9036121f5dcab6f574d378965dd6efdd43c242941cad75cb2e5deb05559",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -591,7 +591,7 @@
   },
   {
    "percorso": "tools/pulisci-scorte.py",
-   "sha256": "6fd310d7b1b922105636cdabf14e7aace8efde3b2a4ca726588c3bbca32fd085",
+   "sha256": "19285adea2dc6ce4fc417322b537ea4a1c68ab0a812b5fa74f45f7e9b298b15b",
    "tipo": "uguale",
    "da": "tools/pulisci-scorte.py"
   },
@@ -933,7 +933,7 @@
   },
   {
    "percorso": "tools/test-pulisci-scorte.py",
-   "sha256": "24a3c6a0826db66e159e709fa53210866128684112443c82a6717c713dd7d5d8",
+   "sha256": "58e22f86693e4296fdc3717a26b4d0fcc8b567b948e4b5965354244477ad155b",
    "tipo": "uguale",
    "da": "tools/test-pulisci-scorte.py"
   },
