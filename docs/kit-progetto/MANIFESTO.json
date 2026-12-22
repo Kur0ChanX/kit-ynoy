@@ -1,5 +1,5 @@
 {
- "impronta": "5c232492",
+ "impronta": "37c693cf",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -63,9 +63,15 @@
   },
   {
    "percorso": ".claude/hooks/da-solo.py",
-   "sha256": "a3c02ee0a064d64ca64582f89be1a49e308890bfd1825f13e6d8305f0a618d24",
+   "sha256": "af3b16d0ba77b08a08797f08ea2209387f10851c5713ef53e5635d709d41c101",
    "tipo": "uguale",
    "da": ".claude/hooks/da-solo.py"
+  },
+  {
+   "percorso": ".claude/hooks/domanda_codice.py",
+   "sha256": "1f119802d5ff8ec6cb166dfdc46e706cbf3b8abf52c78662b1f36fa942069d74",
+   "tipo": "uguale",
+   "da": ".claude/hooks/domanda_codice.py"
   },
   {
    "percorso": ".claude/hooks/domande-chiare.py",
@@ -459,13 +465,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "ccad9cbd56087350dfa9a3b06bbdf542a432d2589d443c0fcc72878ada43d781",
+   "sha256": "4f8875f2ef3e1e620c3ac027adb8bcfd6aa008e23d539c34485bee02ac24a730",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "55007fef608669d0dfb66118a6184a50851f3cc966d224257737afc72c551ae2",
+   "sha256": "dc791f6205f5b0e959d5f41ec05e610cc6544a67716d7f2285d2b4734d53d2dc",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -603,7 +609,7 @@
   },
   {
    "percorso": "tools/richieste.py",
-   "sha256": "bdeee451b270d009ec3db51d930c1a9f2bfb111a606da8c412a755f461b7e512",
+   "sha256": "ed9991bed22fc58c39d5f15b5d12ad53026141c11a159004a9c5e3b46e0d034f",
    "tipo": "uguale",
    "da": "tools/richieste.py"
   },
@@ -714,6 +720,12 @@
    "sha256": "2b46b70eaba01f7760ef175245cf2166fd9ecad25939c725ea492018d2bddd83",
    "tipo": "uguale",
    "da": "tools/test-da-solo.py"
+  },
+  {
+   "percorso": "tools/test-domanda-codice.py",
+   "sha256": "0c013be8ac1258db00f2dd043f7a7ddd7ece474703b8513a3ad1322e79c49f23",
+   "tipo": "uguale",
+   "da": "tools/test-domanda-codice.py"
   },
   {
    "percorso": "tools/test-domanda.py",
