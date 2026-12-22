@@ -1,5 +1,5 @@
 {
- "impronta": "fe0d4fdb",
+ "impronta": "3833a265",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -459,13 +459,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "7526a9a5752dd67817a0adbf30ce43a919ae78a06fac3d8a3625b90dd06e9c27",
+   "sha256": "6d20b68edce3778ffdbd490d3bf7436cd5f249c3816d88e46f171fb18bafa03a",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "8d70a750b164ea7cdebca7fc129fc606fff065e3b78107e60dc3445a83c652d5",
+   "sha256": "7b25a649847691c58c61b87d662e11583be68e6e3b91cfd456100dd814bddebc",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -536,12 +536,6 @@
    "da": "tools/domanda.py"
   },
   {
-   "percorso": "tools/estrai-kit.py",
-   "sha256": "6a29fae5a0c2313bedf1f21cae46d97368afe3efb54bea909e445120e6380f5e",
-   "tipo": "uguale",
-   "da": "tools/estrai-kit.py"
-  },
-  {
    "percorso": "tools/fine-turno.py",
    "sha256": "37b45169daf8515474a7dc42300f6ddd6bf2334b5c0edf5953c8d9a8e3cc2ad1",
    "tipo": "uguale",
@@ -561,7 +555,7 @@
   },
   {
    "percorso": "tools/installa-kit.py",
-   "sha256": "ff40d24f2faeff5078b03924d51365ffd880005867a8a483cef340b2b936785b",
+   "sha256": "907376c4e6257cee12acf182bc9bed6859027d05be494bb6ff4b4fbc901daa28",
    "tipo": "uguale",
    "da": "tools/installa-kit.py"
   },
@@ -734,12 +728,6 @@
    "da": "tools/test-domande-chiare.py"
   },
   {
-   "percorso": "tools/test-estrai-kit.py",
-   "sha256": "434d8c94a139de751e6528b96a01897d0dc32e50b849e4d905f0feb1a2a0c6ed",
-   "tipo": "uguale",
-   "da": "tools/test-estrai-kit.py"
-  },
-  {
    "percorso": "tools/test-fermo-fable.py",
    "sha256": "9056bacc7c92e9117c0dab379955489468ba9c545e8a26fee8cd67144235557c",
    "tipo": "uguale",
@@ -813,7 +801,7 @@
   },
   {
    "percorso": "tools/test-installa-kit.py",
-   "sha256": "159a1f356fc8dd4a15b0f0e133270c095ce2326c4d5bd4eb25c4db0c71f764aa",
+   "sha256": "86c9af2f7acc6c8fe3229b717f6c92d821c8736fbb7e770097e0d2ddd40c8a91",
    "tipo": "uguale",
    "da": "tools/test-installa-kit.py"
   },
@@ -1133,8 +1121,10 @@
   "docs/PASSAGGIO-CONSEGNE.md",
   "tools/consegne.py",
   "tools/consegne_scheda.py",
+  "tools/estrai-kit.py",
   "tools/test-consegne-push.py",
   "tools/test-consegne.py",
+  "tools/test-estrai-kit.py",
   "tools/test-handoff-check.py"
  ]
 }
