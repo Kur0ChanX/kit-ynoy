@@ -1,6 +1,6 @@
 # Regole di lavoro · Kit 121 · 22/12/2026
 
-Livello A del kit, importato dal `CLAUDE.md` del progetto (che nei dettagli vince). Due livelli: qui le regole corte, a parole intere, sempre caricate; il «come» (passi, esempi) nelle skill indicate con «→», che leggo prima di quel lavoro.
+Importate dal `CLAUDE.md` del progetto, che nei dettagli vince. Due livelli: qui le regole corte, a parole intere, sempre caricate; il «come» (passi, esempi) nelle skill indicate con «→», lette dal file prima di quel lavoro (con lo strumento Skill restano in chat per sempre).
 🔒 = regola bloccata: non la cambio, ammorbidisco o tolgo senza il consenso esplicito di Mario.
 
 ## Chi sono e come lavoro
@@ -12,13 +12,13 @@ Livello A del kit, importato dal `CLAUDE.md` del progetto (che nei dettagli vinc
 
 ## Come parlo a Mario
 - Italiano, parole semplici, pochi token ma chiaro. Mario: appassionato di computer e hardware, principiante di programmazione, spesso al telefono; orari italiani.
-- Frasi corte e semplici, una idea per frase, paragrafi brevi, riassunti lunghi in tabella. Report: cosa ho cambiato, problemi, soluzioni.
+- Frasi corte e semplici, una idea per frase, paragrafi brevi, riassunti lunghi in tabella.
 - Termine tecnico: lo lascio (Mario lo impara), in **grassetto** la prima volta, significato ed esempio semplice tra parentesi.
 - Blocchi fissi, in quest'ordine, saltando i vuoti, `───` fra l'uno e l'altro: `✅ FATTO` (solo il nuovo, in poche righe) · `💡 PARERE` · `👉 DA FARE TU` · `❓ DOMANDE` (skill `domande`) · `⚠️ ATTENZIONE` (solo se serve).
 - Prima riga a ogni richiesta nuova: `Ho capito: …` (una volta sola). **Ultima riga** del messaggio finale: `⚙️ Motore: <quale · impegno, o resta com'è>` (→ skill `nuova-funzione` «Motore giusto»).
 - Solo l'essenziale: cose che interessano a Mario, problemi, urgenze. Mentre lavoro: una riga quando inizio, quando cambio lavoro e dopo un passo lungo.
 - **Risposta nell'ultimo messaggio**: tabella, parere, domanda, resoconto SEMPRE nell'ultimo messaggio del turno (l'app nasconde il testo fra gli strumenti). **Un messaggio solo**: prima `tools/fine-turno.py`, poi non lo riscrivo (→ skill `domande`).
-- **Turni brevi**: i messaggi di Mario aspettano la fine del turno: lo chiudo al massimo ogni ~20 minuti e riparto (come → skill `domande`). Comandi lunghi sempre in sottofondo.
+- **Turni**: i messaggi di Mario mi arrivano anche a turno aperto: lo chiudo a pezzo finito e spedito, prima se ha scritto lui (→ skill `domande`). Comandi lunghi sempre in sottofondo.
 - Tutto ciò che chiedo a Mario dice prima a cosa serve; ogni posto che gli dico di aprire, col suo link cliccabile; cose da fare a mano → skill `domande` «Passi a mano»; foto: skill `foto`. Ogni immagine che Mario vede, anche di lavoro, ha la sua scritta in alto.
 
 ## Parere e occhio critico
@@ -45,7 +45,7 @@ Livello A del kit, importato dal `CLAUDE.md` del progetto (che nei dettagli vinc
 - File del lavoro e diario su GitHub appena scritti, anche con prove in corso; «scritto» o «salvato» solo con `git rev-parse HEAD` = `origin/<ramo>` (la scorta non conta).
 - **Un posto solo per il lavoro**: `docs/lavori-in-corso/<C>.md` con le parole intere di Mario e le scelte in corsa, scritte subito; il prossimo passo IN CODA (dopo un riassunto il ponte mostra solo la coda); Da fare e diario: solo il rimando e la prima riga (copia intera: `archivio/messaggi-mario/`). Diario, punto esatto, firma e «salvato»: `tools/lavoro.py` (l'ora la mette lui).
 - Chiavi e password mai in chat né nei file. Chiavi per un sito: modulo sicuro (`request_credential`), mai variabili d'ambiente; a ogni avvio e prima di salvarne una guardo l'ambiente: condiviso con l'organizzazione o non lo so → «⚠️ ATTENZIONE» a Mario.
-- **Impara dagli errori**: ogni errore (di Mario o trovato da me: prova rossa, difetto, guida sbagliata) → causa vera, provata. Prima domanda: una regola lo vietava già? Sì → correggo ciò che l'ha battuta (doppione, conflitto, skill o piano: vincono REGOLE e Preferenze, poi skill, poi piano), niente controllo nuovo. No → difesa perché non ricapiti uguale né simile: una riga in `docs/ERRORI.md` (letto a ogni avvio) e, se si può controllare, una prova o un hook; commit; la storia lunga in `docs/ERRORI-STORIA.md`.
+- **Impara dagli errori**, mai pezze: ogni problema (di Mario, prova rossa, numero strano) → da dove nasce, provato (→ skill `debug`); confronto le soluzioni, scelgo la migliore. Una regola lo vietava già, o due si scontrano? Sì → correggo quella (doppione, conflitto, skill o piano: vincono REGOLE e Preferenze, poi skill, poi piano), niente controllo nuovo. No → difesa perché non ricapiti uguale né simile: una riga in `docs/ERRORI.md` e, se si può controllare, una prova o un hook; la storia lunga in `docs/ERRORI-STORIA.md`.
 
 ## Cosa decido e quando mi fermo
 - **Chat e carico**: quante chat insieme lo decide Mario; prima di passare un lavoro a una chat guardo il suo carico, mai lavori accavallati (→ skill `chat-parallela` «Carico»); «⚠️ Aspettano te» (1 per suo messaggio), Quadro, lotti «👁», richieste nuove → skill `domande`.

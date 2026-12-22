@@ -47,12 +47,13 @@ def salva():
 REG = os.path.join(T, "SESS.jsonl")
 
 
-def lancia(*extra, titolo="📗 🧩 Prova r1 · lavoro", voci=()):
+def lancia(*extra, titolo="📗 🧩 Prova r1 · lavoro", voci=(), chat=""):
     with open(REG, "w", encoding="utf-8") as f:
         for v in [{"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "mcp__x__set_session_title", "input": {
                 "session_id": "session_X", "title": titolo}}]}}, {"type": "user", "message": {"role": "user", "content": "vai"}}, *voci]:
             f.write(json.dumps(v) + "\n")
     amb = {k: v for k, v in os.environ.items() if k not in ("FORMA_FERMA", "CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_PROJECT_DIR")}
+    amb.update({"CLAUDE_CODE_REMOTE_SESSION_ID": chat} if chat else {})
     r = subprocess.run([sys.executable, "-I", os.path.join(QUI, "fine-turno.py"), "--progetto", P, "--registro", REG, *extra],
                        capture_output=True, text=True, timeout=100, env=amb)
     return r.returncode, r.stdout, r.stderr
@@ -101,6 +102,45 @@ aspetta(NUOVA)
 salva()
 c, out, err = lancia("--domanda", "B9")
 controlla("B5" not in out, "vecchia superata e tolta: rilanciato, non c'è più", out + err)
+
+# C19 (Mario 22/12): col modo «da solo» acceso la sveglia la dice QUESTO comando, non lo Stop dopo il messaggio; e le
+# domande vecchie non tornano a metà lavoro. Con una domanda nuova: niente sveglia, e le vecchie tornano.
+aspetta(NUOVA, VECCHIA)
+salva()
+SOLO = os.path.join(P, ".git", "da-solo", "SESS.json")
+os.makedirs(os.path.dirname(SOLO), exist_ok=True)
+ACCESO = {"attivo": True, "fino": "2099-01-01T00:00:00+00:00", "ultimo_mario": "2098-12-31T23:00:00+00:00", "giri": 0}
+json.dump(ACCESO, open(SOLO, "w"))
+c, out, err = lancia()
+controlla("SVEGLIA (send_later, delay_minutes 1): «da solo" in out and "DA SISTEMARE" not in out, "da solo acceso senza sveglia: la dice prima", out + err)
+controlla("DOMANDA B5" not in out, "da solo acceso: le domande vecchie aspettano la fine del lavoro", out + err)
+controlla(json.load(open(SOLO)) == ACCESO, "guardare non cambia la memoria del modo «da solo»", open(SOLO).read())
+c, out, err = lancia("--domanda", "B9")
+controlla("SVEGLIA" not in out and "🔁 DOMANDA B5" in out, "da solo con una domanda nuova: niente sveglia, le vecchie tornano", out + err)
+c, out, err = lancia(voci=[{"type": "assistant", "timestamp": "2098-12-31T23:30:00Z", "message": {"content": [
+    {"type": "tool_use", "id": "S1", "name": "mcp__claude-code-remote__send_later", "input": {"delay_minutes": 1}}]}}])
+controlla("SVEGLIA" not in out, "sveglia già messa: zitto", out + err)
+# C19 G2-11 (22/12): «la domanda va PER ULTIMA» lo dice QUESTO comando, non lo Stop dopo il messaggio (Mario leggeva la domanda
+# e subito dopo «vado avanti, te la rifaccio alla fine»); finito il lavoro libero le domande vecchie tornano intere.
+CHAT = "cse_01AAAAAAAAAAxyz"      # le voci del piano sono della chat che le ha scritte
+PIANO = os.path.join(P, "docs", "richieste", "2026-12-01AAAAAAAAAA.md")
+os.makedirs(os.path.dirname(PIANO), exist_ok=True)
+open(PIANO, "w", encoding="utf-8").write("2026-12-13 09:10 · 01AAAAAAAAAA · 1/1 · coda · «metti il logo nuovo» · p1\n")
+salva()
+c, out, err = lancia("--domanda", "B9", chat=CHAT)
+controlla("SVEGLIA (send_later, delay_minutes 1): «da solo, piano:" in out and "metti il logo nuovo" in out and "B9 DOPO" in out
+          and "📒" not in out.split("Aspettano te")[0] and "DOMANDA B5" not in out,
+          "domanda nuova con una voce libera nel piano: prima il lavoro, titolo verde e sveglia", out + err)
+open(PIANO, "w", encoding="utf-8").write("2026-12-13 09:10 · 01AAAAAAAAAA · 1/1 · aspetta · «scegli il colore» · B9\n")
+salva()
+c, out, err = lancia(chat=CHAT)
+controlla("🔁 DOMANDA B5" in out, "da solo acceso ma niente più da fare senza Mario: le domande vecchie tornano intere", out + err)
+c, out, err = lancia("--domanda", "B9", chat=CHAT)
+controlla("SVEGLIA" not in out and "🔁 DOMANDA B5" in out and "B9 DOPO" not in out, "domanda nuova e piano senza voci libere: si aspetta Mario", out + err)
+os.remove(PIANO)
+os.remove(SOLO)
+aspetta(NUOVA)
+salva()
 
 # il fondo una volta sola per messaggio di Mario, e «GIÀ DETTO» quando la chat la sveglia un'altra (foto di Mario 21/12 21:55)
 MSG, NOTA = os.path.join(P, ".git", "scorta-msg.md"), os.path.join(QUI, "..", ".claude", "hooks", "nota-turno.py")
