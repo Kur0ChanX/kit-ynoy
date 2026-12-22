@@ -1,5 +1,5 @@
 {
- "impronta": "3a4b910c",
+ "impronta": "fe0d4fdb",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -201,7 +201,7 @@
   },
   {
    "percorso": ".claude/hooks/riquadro-sessioni.py",
-   "sha256": "8b4474fd45dc8412021ded4a770f00eb140e03ba3a814e2c5321f8ba43d39931",
+   "sha256": "8622237c9c88035e0cda79d36aa16c5b8bab3b0d8fabbb29965ef21a29350853",
    "tipo": "uguale",
    "da": ".claude/hooks/riquadro-sessioni.py"
   },
@@ -459,13 +459,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "01d92e77a8d1170a824510a0c12d78c475d3808ded38eb33c1696449e1d48a5c",
+   "sha256": "7526a9a5752dd67817a0adbf30ce43a919ae78a06fac3d8a3625b90dd06e9c27",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "73a3b30cd535929314686bd8d414aa980ddcc3d024e7cec7576d5df19cd9e706",
+   "sha256": "8d70a750b164ea7cdebca7fc129fc606fff065e3b78107e60dc3445a83c652d5",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
