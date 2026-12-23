@@ -1,1 +1,1 @@
-{"esito": "verde", "numero": 123, "commit": "9e8aa758a4f8774d147b5392a0a970f2acf8da3a", "giro": "https://github.com/Kur0ChanX/kit-ynoy/actions/runs/51205220041"}
+{"esito": "rosso", "commit": "c61a05d3c8ba2d711722783d282d0cf52a685778", "motivo": "ROSSA test-primo-messaggio.py · esce 1 ", "giro": "https://github.com/Kur0ChanX/kit-ynoy/actions/runs/51294507337"}
