@@ -1,12 +1,10 @@
 {
   "nome": "sessioni",
-  "versione": "0.13.0",
-  "commit": "4d2f424ca108f05599b7e262e67539bbe96f20f1",
+  "versione": "0.11.1",
+  "commit": "6540c42a9296be9c15cab111ca02886fc22d6bdb",
   "file": [
     ".claude-plugin/plugin.json",
     "hooks/hooks.json",
-    "hooks/corsie.ts",
-    "hooks/disegno.tsx",
     "hooks/register.tsx",
     "types/index.d.ts"
   ]
