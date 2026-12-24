@@ -1,5 +1,5 @@
 {
- "impronta": "afd5b1e9",
+ "impronta": "8ca4cea9",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -39,7 +39,7 @@
   },
   {
    "percorso": ".claude/hooks/avvio-check.py",
-   "sha256": "639d7233ae672ec88e12445e47614042b1e8f9225cdcb08c9e537b7910f3b383",
+   "sha256": "b2c2d4a2b1038dbb8688e38dca1c345ece1a57ddefc235215fb149e136d8f9cb",
    "tipo": "uguale",
    "da": ".claude/hooks/avvio-check.py"
   },
@@ -147,7 +147,7 @@
   },
   {
    "percorso": ".claude/hooks/kit-push.py",
-   "sha256": "e3ad4e7eaed529307584cde09d06de506e68ee2cf56977c63d92e3570a340527",
+   "sha256": "ca1a2219bcb3cf72d026a87f2491b3122e5ff3d8e8cc419448b70f5b26860de0",
    "tipo": "uguale",
    "da": ".claude/hooks/kit-push.py"
   },
@@ -195,7 +195,7 @@
   },
   {
    "percorso": ".claude/hooks/ponte-riassunto.py",
-   "sha256": "cf97318777e0acd74b54d86de9ec91a5a4dccd67e4701b65b447a4d6f7c0c687",
+   "sha256": "ccb9dd76fa9db2b4d55663abe4715ce50fd13d5314d56005f4e7986227becb88",
    "tipo": "uguale",
    "da": ".claude/hooks/ponte-riassunto.py"
   },
@@ -477,13 +477,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "f855e18336c218e8b0b16cdc2f24dc2dd3cd8f05ee438cf9badfcc1c040a6ac1",
+   "sha256": "9019dbd9f33e3f88ec750ba228002903a4cbe2a20eaddd8ab81158c18015a932",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "486f1751db287e7428a0f422a99e9e93d62c7f867f38a806b066f483dc4fe19d",
+   "sha256": "f3c86166f9f32612f1921c91a8b698f2e186e35900d461e83e29b3033badb932",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -507,7 +507,7 @@
   },
   {
    "percorso": "tools/cerca-chat.py",
-   "sha256": "b4ff97c94a1a1b5d4ff5d1cead9e448e79e14684658fc5cdde8c2a69b4e04558",
+   "sha256": "a0a627234935915eac2071e324be95416ed727331a715ff4f3357f0f6f6c6b8e",
    "tipo": "uguale",
    "da": "tools/cerca-chat.py"
   },
@@ -681,7 +681,7 @@
   },
   {
    "percorso": "tools/test-avvio-check.py",
-   "sha256": "b87806585c326d9e40bc2140ee216d1ab646da4af97ec66a9d7fcf99c80a0d91",
+   "sha256": "173fdaf1d284c6a7ee84ccf2df77a54470d8607385911359f5d98ae527b5ac2f",
    "tipo": "uguale",
    "da": "tools/test-avvio-check.py"
   },
@@ -699,7 +699,7 @@
   },
   {
    "percorso": "tools/test-cerca-chat.py",
-   "sha256": "7bca8318bb16321679a26bbff48abf36986a2b73f219803384a039ca26a35126",
+   "sha256": "fa058c4da7dd5f8c6182f6f46328c5143ee4e3aff436596702e5f07887729dd9",
    "tipo": "uguale",
    "da": "tools/test-cerca-chat.py"
   },
@@ -855,7 +855,7 @@
   },
   {
    "percorso": "tools/test-kit-push.py",
-   "sha256": "e4cb5ec0904a8c965fb7b46def5ba3b20ac02d9f805499b6e752a4821a1f0a4a",
+   "sha256": "9716fbf7bd82309dfeb428677feb4ba1c22f4564fea2dad825d867ddba77aaac",
    "tipo": "uguale",
    "da": "tools/test-kit-push.py"
   },
@@ -939,7 +939,7 @@
   },
   {
    "percorso": "tools/test-ponte-riassunto.py",
-   "sha256": "ff14e24aadab18ebf2567adf2e949243a4810a45b3cde0f13d61bedb75cdade6",
+   "sha256": "055b3042026111dc37b99e63ba6d9990c59c32f2304349cc2f7397ee2845fef0",
    "tipo": "uguale",
    "da": "tools/test-ponte-riassunto.py"
   },
@@ -1113,7 +1113,7 @@
   },
   {
    "percorso": "tools/test-tutte-le-prove.py",
-   "sha256": "8a43f555c95d771b3634a97197ea6896698d956955824ae54dc71d4947cbe273",
+   "sha256": "a86e06e06fb836010becf49dcfa04b0abb9b226be039d53fcddc6e4ed15e3767",
    "tipo": "uguale",
    "da": "tools/test-tutte-le-prove.py"
   },
@@ -1149,7 +1149,7 @@
   },
   {
    "percorso": "tools/tutte-le-prove.py",
-   "sha256": "ed90839b610cf13531c941318471ce1a38feab2a9baf9db79824683ac134efae",
+   "sha256": "00bd4f68e4bafe645b6977fa93804cd550bf7ebfd626d0ed2a1ea206c5681d20",
    "tipo": "uguale",
    "da": "tools/tutte-le-prove.py"
   },
