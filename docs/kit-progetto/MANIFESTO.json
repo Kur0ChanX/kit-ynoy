@@ -1,5 +1,5 @@
 {
- "impronta": "90a72c57",
+ "impronta": "8ef7108b",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -45,7 +45,7 @@
   },
   {
    "percorso": ".claude/hooks/cancello-fatto.py",
-   "sha256": "ee75284b9c1cb051482560e167f5577d9e7d2a4ad771a59c33db9f71115af436",
+   "sha256": "9488ec26683133fb39c0cb124a9c87585c083516426ac7ed791cf625f307a04b",
    "tipo": "uguale",
    "da": ".claude/hooks/cancello-fatto.py"
   },
@@ -69,7 +69,7 @@
   },
   {
    "percorso": ".claude/hooks/da-solo.py",
-   "sha256": "d1911116ae7a16fbc8522c97a9508f9ac4f119a065eae8aa45001319219a196f",
+   "sha256": "c498adc6d5bd387e6e549217cdcc40a5fd6a5f0d3b1495e1b8a6f00fadf025f3",
    "tipo": "uguale",
    "da": ".claude/hooks/da-solo.py"
   },
@@ -81,7 +81,7 @@
   },
   {
    "percorso": ".claude/hooks/domande-chiare.py",
-   "sha256": "480f9dd31da6f841028f64a7952a74b57a21cca83dbca263eb5c3e8b1a043c7c",
+   "sha256": "e5de092685e172a9a763e0f81766e932967e8436750dd3ce340ceed8904c34ca",
    "tipo": "uguale",
    "da": ".claude/hooks/domande-chiare.py"
   },
@@ -108,6 +108,12 @@
    "sha256": "f8b1dfff7cc5f89dac080f26784671e3e1c6782df60f8c2437dfa7c2a37ed473",
    "tipo": "uguale",
    "da": ".claude/hooks/file-vecchi.py"
+  },
+  {
+   "percorso": ".claude/hooks/fondo_registro.py",
+   "sha256": "41aa15c8a416c5c2c13dabcce4901f1c351bb84e54f685607264eb879e168319",
+   "tipo": "uguale",
+   "da": ".claude/hooks/fondo_registro.py"
   },
   {
    "percorso": ".claude/hooks/foto-check.py",
@@ -159,7 +165,7 @@
   },
   {
    "percorso": ".claude/hooks/nastro-check.py",
-   "sha256": "692519d93744c67d063a940e02f459f8a5ab2028c85ac919b3bc1611b16f6175",
+   "sha256": "7047a5cd66753d98c92d73e863da3821f6fe6231730a68b3364d2233dac8960d",
    "tipo": "uguale",
    "da": ".claude/hooks/nastro-check.py"
   },
@@ -201,7 +207,7 @@
   },
   {
    "percorso": ".claude/hooks/promesse.py",
-   "sha256": "98534f2f293a5b073754bc3221b663872bc3e985567c03f78d22ab9f32ebd187",
+   "sha256": "09f50414e06412d0ebe12a5a22a9c7a30acc99a915379a1dbd4a1365d848707f",
    "tipo": "uguale",
    "da": ".claude/hooks/promesse.py"
   },
@@ -471,13 +477,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "940304648bafc6b4d339d1aaca78c998d5a47f72e38dc5c1cc32bfd3377296c3",
+   "sha256": "a10dd1b1a12d49b4d73ae894da476c615e54d372e4e8aa6e3253926440fecc5b",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "e944ce2a4dc285b6b5c2866c87bf8dff84abb928b87b52118701cc1085958565",
+   "sha256": "cb1164dd01f3cccdf3f9ce6a06862821f44db7d70435353f38b92e845db863a5",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -687,7 +693,7 @@
   },
   {
    "percorso": "tools/test-cancello-fatto.py",
-   "sha256": "23d38d29a6a18b86f1cf4559147024d48944705e8c811b3e2e6ac23f98382ca6",
+   "sha256": "4cf69e061422874568d26391b66e08a745d0f71d74e2ea382a9b0f11df95cd79",
    "tipo": "uguale",
    "da": "tools/test-cancello-fatto.py"
   },
@@ -786,6 +792,12 @@
    "sha256": "7da9ce2d01d911029e5bfcdb66598f5dcf3b88577b50f7e8683ca66e7a11b8b9",
    "tipo": "uguale",
    "da": "tools/test-fine-turno.py"
+  },
+  {
+   "percorso": "tools/test-fondo-registro.py",
+   "sha256": "e4c74efac5e46106cfe70255572a992f1f1d17aae0d4c14f95200bf2f1c6772b",
+   "tipo": "uguale",
+   "da": "tools/test-fondo-registro.py"
   },
   {
    "percorso": "tools/test-foto-check.py",
