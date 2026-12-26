@@ -1,5 +1,5 @@
 {
- "impronta": "9f28bb77",
+ "impronta": "9418319f",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -327,7 +327,7 @@
   },
   {
    "percorso": ".claude/skills/domande/SKILL.md",
-   "sha256": "229aba4de63ee8ee88ee4ef2e285b9354354e81c2ccb57b24536bff65338ef90",
+   "sha256": "efa5f3e10d9caf81a0b2ccd2186b197d8c88aff430b040a8255095837dd5d1ea",
    "tipo": "uguale",
    "da": ".claude/skills/domande/SKILL.md"
   },
@@ -351,7 +351,7 @@
   },
   {
    "percorso": ".claude/skills/nuova-funzione/SKILL.md",
-   "sha256": "f1fa6320083402edd88a2685f667bb8efb45434223927269c754929b41e2149a",
+   "sha256": "c2c0a9a9597c99006ed4b44c5574e7aefef3a00afc4809114bf3f6beabf16b02",
    "tipo": "uguale",
    "da": ".claude/skills/nuova-funzione/SKILL.md"
   },
@@ -411,7 +411,7 @@
   },
   {
    "percorso": "docs/ACCOUNT.md",
-   "sha256": "9821e182bd932721dd846311aa3f0071b3ab5e21f6da4abbd88750baafc650da",
+   "sha256": "712669e681e04af3c3049a506bc9b3544d0854752af1bb34003ca4577d35eb1a",
    "tipo": "solo-se-manca",
    "da": "casa/modelli/docs/ACCOUNT.md"
   },
@@ -483,13 +483,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "4fc2baf15706a649da6d28142cf87c73d9c469dd5243c2a243536acbc1272d02",
+   "sha256": "031c0c76f3952077885000fd0b20873f344decdb047836eeda7a476e781b7142",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "00def698680b4b1b5b7eb4658907db4f096d954f3944b94fbd49ccbab631ef7a",
+   "sha256": "72c013ac09e09e490519223758ae88c5cb50942a8a0c925191ea0a63ddeb4302",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
