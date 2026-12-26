@@ -1,5 +1,5 @@
 {
- "impronta": "89251269",
+ "impronta": "1965d37b",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -39,7 +39,7 @@
   },
   {
    "percorso": ".claude/hooks/avvio-check.py",
-   "sha256": "1b36330b652fca9ddf4e4ff2adbaa5680693bd3be7be7db3bed49e9841e46a97",
+   "sha256": "bcbabd6d27ff47b55d84f6746b81cd2663a536cef9a67eb466ccc49f502f6be0",
    "tipo": "uguale",
    "da": ".claude/hooks/avvio-check.py"
   },
@@ -141,7 +141,7 @@
   },
   {
    "percorso": ".claude/hooks/kit-aggiorna.py",
-   "sha256": "9da251876c74f11072bcd78acaf87c30444db5eb306377cdf34768a0df882071",
+   "sha256": "eb8daf553866bcbf514496c279375070f23fbe5e14791bbe3f8495c9de65d5a0",
    "tipo": "uguale",
    "da": ".claude/hooks/kit-aggiorna.py"
   },
@@ -249,7 +249,7 @@
   },
   {
    "percorso": ".claude/hooks/titolo-giallo.py",
-   "sha256": "e4e693879e723df61a032037c1f50c0a9dfa256aa072f181fe2705e1acd9fbf6",
+   "sha256": "423acae4a1cc747c6eca5135c8630d938625c5ed2e1f4943f690cc65f3d4e8e3",
    "tipo": "uguale",
    "da": ".claude/hooks/titolo-giallo.py"
   },
@@ -327,7 +327,7 @@
   },
   {
    "percorso": ".claude/skills/domande/SKILL.md",
-   "sha256": "8c82540ca4681a412e12bd0e5675514804492585ea899c841d43f24c0f20e3a8",
+   "sha256": "46569809b51c79bb80855510b4fdd0880c3ae69d0faab5dfd9174b38b9f8ddff",
    "tipo": "uguale",
    "da": ".claude/skills/domande/SKILL.md"
   },
@@ -483,13 +483,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "7e06d8f2fe360ae19952d8973d4752b57542160215508e2b1cbccc9a7fdc2313",
+   "sha256": "1043dc1c25a583e75a7303a9730133368e1668a37aae2d17bbcc5c462ae589f7",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "513caa2944d0f85d7eec89e686f30da67580e73bf5114f342c8ddccfcc797076",
+   "sha256": "fd6c95aa7e6d0f9b291014255aa355f247f81b134cb04474f448e0607a280541",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -633,7 +633,7 @@
   },
   {
    "percorso": "tools/richieste.py",
-   "sha256": "c6c6330dd916571aac57b23c633bdc67ac4b6284e4e7c6a03948c15692a60ace",
+   "sha256": "258c8a828e008aa3063b3dca96676d42d7d6a024044be595018c6633578d7354",
    "tipo": "uguale",
    "da": "tools/richieste.py"
   },
@@ -693,7 +693,7 @@
   },
   {
    "percorso": "tools/test-avvio-check.py",
-   "sha256": "6345b9414636494983f9352e90046041039db5f37f7f0aa6728f4e52a862bd8f",
+   "sha256": "83d15271ea385c1522ff770fbfcc06fae5d83a270adffb7fc051a6242741458b",
    "tipo": "uguale",
    "da": "tools/test-avvio-check.py"
   },
@@ -801,7 +801,7 @@
   },
   {
    "percorso": "tools/test-fine-turno.py",
-   "sha256": "ab8fe57cca228d465ca7bcbbf34b8cf058c9d60f3b9bc70d753caaa4dca81f68",
+   "sha256": "2517d2f011c2c32d417537ecacd6c4ffb1fa07f5585a79c4c6188c5e37c5f45f",
    "tipo": "uguale",
    "da": "tools/test-fine-turno.py"
   },
@@ -861,7 +861,7 @@
   },
   {
    "percorso": "tools/test-kit-aggiorna.py",
-   "sha256": "3c1f4525fda7b9f266e279d1468d7d614e968ba20d2f6e8e854aa63584187054",
+   "sha256": "54d10cc3d648477513b88c83d903d36083f1da6bdb5901cbb54af296cbdcf849",
    "tipo": "uguale",
    "da": "tools/test-kit-aggiorna.py"
   },
@@ -1011,7 +1011,7 @@
   },
   {
    "percorso": "tools/test-richieste.py",
-   "sha256": "9d43b7024d3e615eb2994c606242f6287d41863f5e50c6f01429673e083cf87e",
+   "sha256": "ac218768d618ffe5b18de7bfbaf73d78f3681375371d532ef91fd758d1b069fa",
    "tipo": "uguale",
    "da": "tools/test-richieste.py"
   },
@@ -1125,7 +1125,7 @@
   },
   {
    "percorso": "tools/test-tutte-le-prove.py",
-   "sha256": "36094a6f571d89adbfe6e0e9c8639a841f4ef3282e4387cdf67a302fda880ba8",
+   "sha256": "0da44427b7164082fdac41deaf91c27fadb7417f6853735e3f81ecace94bd57c",
    "tipo": "uguale",
    "da": "tools/test-tutte-le-prove.py"
   },
@@ -1161,7 +1161,7 @@
   },
   {
    "percorso": "tools/tutte-le-prove.py",
-   "sha256": "83ce648d8a26424bda7ef880070922005ee5d6230f88f1e239f547b225725ff2",
+   "sha256": "964d793dcc242d2aa74801d0a0201a76506ab6ce5547648f3b8c7417d66d6483",
    "tipo": "uguale",
    "da": "tools/tutte-le-prove.py"
   },
