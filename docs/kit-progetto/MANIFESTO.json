@@ -1,5 +1,5 @@
 {
- "impronta": "9418319f",
+ "impronta": "be28bb0b",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -39,7 +39,7 @@
   },
   {
    "percorso": ".claude/hooks/avvio-check.py",
-   "sha256": "913898b539f823b56f08441a59df43fbea865c9d2ee0e785e1758cf4954e3d77",
+   "sha256": "d00624a147501a8d0ee076c6d9d19d7d8988aeece88ff0373fc78bdf05e6d038",
    "tipo": "uguale",
    "da": ".claude/hooks/avvio-check.py"
   },
@@ -483,13 +483,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "031c0c76f3952077885000fd0b20873f344decdb047836eeda7a476e781b7142",
+   "sha256": "258c511fb19c956fa16e51108b946e489219160e0104c55605e4d6acf9362b01",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "72c013ac09e09e490519223758ae88c5cb50942a8a0c925191ea0a63ddeb4302",
+   "sha256": "5c27d17f2e6a7ff391750d65e7104b7ad316c108495018b2b0c1b45e894e269f",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -693,7 +693,7 @@
   },
   {
    "percorso": "tools/test-avvio-check.py",
-   "sha256": "83d15271ea385c1522ff770fbfcc06fae5d83a270adffb7fc051a6242741458b",
+   "sha256": "b800c3563b7b6f8287af544290b32d2e2e31b796014186fe1ce11a5c32d71737",
    "tipo": "uguale",
    "da": "tools/test-avvio-check.py"
   },
