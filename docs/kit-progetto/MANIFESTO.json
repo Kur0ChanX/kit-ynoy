@@ -1,5 +1,5 @@
 {
- "impronta": "84b9fd4e",
+ "impronta": "1a70f5fe",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -525,13 +525,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "f9571fea5719da66f35e82429aa146937ae59381f6c379268d9c57274f783a7d",
+   "sha256": "3fa3fa8e0e019a6605bcb17cafa7434dc82f8e75ebf72540093b3e7652d69fc8",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "8c671108d45f774a2ba11ab7975b2adafd033465d7d940d6b9fb3d727e5a80db",
+   "sha256": "fa14014856ea8a5c4604795a12770c34f6b11ac3b02f31364d64124b5054ecbc",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -651,7 +651,7 @@
   },
   {
    "percorso": "tools/passa-al-kit-unico.py",
-   "sha256": "cb5723c8f1770f0a270dc26b97bede031ccb977e0a1487b50c6590b6e30a50b9",
+   "sha256": "7965f39a3b836c6ab28c83e43909b5da016c1dad4e23803f704922247e0491c8",
    "tipo": "uguale",
    "da": "tools/passa-al-kit-unico.py"
   },
