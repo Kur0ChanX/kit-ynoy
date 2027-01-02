@@ -92,7 +92,7 @@ BASH = [
     ("node -e 'x => /etc/y'", "passa"),
 ]
 ALTRI = [
-    ("mcp__claude-code-remote__list_sessions", {"limit": 4}, "passa"),
+    ("mcp__claude-code-remote__list_sessions", {"limit": 10}, "passa"),
     ("mcp__claude-code-remote__list_sessions", {"limit": 20}, "deny"),
     ("mcp__claude-code-remote__list_sessions", {}, "deny"),
     ("mcp__claude-code-remote__add_repo", REPO, "passa"),
@@ -180,11 +180,11 @@ for nome, ingresso, atteso in ALTRI:
     avuto = decide(nome, ingresso)
     if avuto != atteso:
         MANCATE.append((nome, ingresso, atteso, avuto, f"{nome} {ingresso}: atteso {atteso}, avuto {avuto}", MOTIVO[0]))
-# list_sessions: mai oltre 4 (E23), nemmeno da un mod: il pannello «Sessioni» non c'è più (Mario 25/12).
+# list_sessions: mai oltre 10 (E23; erano 4 fino al 31/12: oggi una riga pesa circa 700 caratteri e con 4 servivano due o tre giri), nemmeno da un mod: il pannello «Sessioni» non c'è più (Mario 25/12).
 MOD = [
     ({"limit": 100, "mine": True}, "toolu_plugin_ff20d20e103c447791d889452f50783d", "deny"),
     ({"limit": 100, "mine": True}, "toolu_016qodH1cqffX2WNA3PGPSu6", "deny"),
-    ({"limit": 20}, "toolu_01plugin_finto", "deny"),
+    ({"limit": 11}, "toolu_01plugin_finto", "deny"),
     ({"limit": 4}, "toolu_016qodH1cqffX2WNA3PGPSu6", "passa"),
 ]
 for ingresso, uso, atteso in MOD:

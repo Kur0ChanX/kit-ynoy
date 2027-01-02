@@ -606,7 +606,7 @@ def main():
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
             import risposte_dovute as rd
             suoi, _ = rd.del_turno(dati.get('transcript_path') or '')
-            persi = rd.scoperti(suoi, finale) if len(suoi) > 1 else []
+            persi = rd.scoperti(suoi, finale) if len(suoi) > 1 and os.environ.get('DOMANDA_SOLA') != '1' else []  # una domanda da sola non è il finale
         except Exception:  # noqa: BLE001  (registro che non si legge: il controllo tace)
             persi = []
         if persi:

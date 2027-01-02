@@ -56,6 +56,10 @@ with tempfile.TemporaryDirectory() as d:
     ok('tutte citate: passa', 'Risposta persa' not in fine(TUTTE)[1])
     ok('secondo giro: non ferma ancora', 'Risposta persa' not in fine(PERSO, stop_hook_active=True)[1])
     ok('parole sue senza «»: non basta', c == 2 and 'Poi alcune' in fine(TUTTE.replace('«', '').replace('»', ''))[1])
+    amb['DOMANDA_SOLA'] = '1'  # tools/domanda.py prova la domanda da sola: non è il messaggio finale (02/01, MC536 mai nata)
+    ok('domanda provata da sola: nessuna risposta persa', 'Risposta persa' not in fine('❓ DOMANDE\nDOMANDA\n📌 Di cosa parliamo: una prova.')[1])
+    del amb['DOMANDA_SOLA']
+    ok('messaggio intero, subito dopo: ferma ancora', 'Risposta persa' in fine(PERSO)[1])
     scrivi(VECCHIO + [apre(Q1)])
     ok('un messaggio solo: muto', 'Risposta persa' not in fine('Opus.')[1])
     scrivi(VECCHIO + [apre(Q1), coda('ok vai'), coda('<task-notification>giro finito bene oggi</task-notification>', 'task-notification')])
