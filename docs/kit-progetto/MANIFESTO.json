@@ -1,5 +1,5 @@
 {
- "impronta": "c96a29a7",
+ "impronta": "182885be",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -261,7 +261,7 @@
   },
   {
    "percorso": ".claude/hooks/titolo-forma.py",
-   "sha256": "2a32c359c42e950f2baad56d7cc253f6bcf766e9696b4fd91010c317fc9b755c",
+   "sha256": "f5e3551e84d81823eb9b2b192da79c361dfdd21a3639653be0ff3f88333847c6",
    "tipo": "uguale",
    "da": ".claude/hooks/titolo-forma.py"
   },
@@ -285,7 +285,7 @@
   },
   {
    "percorso": ".claude/hooks/workflow-mario.py",
-   "sha256": "fa20cb2ea50e2214a858737b8f2463f2ba944c90e9e19c520e5defb17874c83f",
+   "sha256": "416d49a48308776adff121a41f67b9a37a16008f2c03a83a6fe181fb12f0cd72",
    "tipo": "uguale",
    "da": ".claude/hooks/workflow-mario.py"
   },
@@ -531,13 +531,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "768e7a6a9d7757d4f252cde7421ea13dcb84c6c223a31957f0265a40ca1aad33",
+   "sha256": "784dade4719784de39aa7b28956cdf775c87c1050ca08d31ff01267a912b8232",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "b0e45b9c130f2ac853b7cdefb9526c1059904d17a13c8c693a5976e115bd4ec0",
+   "sha256": "880551f5c730fca718ca6819773ba4063771fc50718037200cdf98f6debde935",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -795,7 +795,7 @@
   },
   {
    "percorso": "tools/test-controlla-nuova-sessione.py",
-   "sha256": "bd1f497bea9e3499a94b3cd068efdb88c5889b12ec70b2ed19d736aefe874ed2",
+   "sha256": "7bf7c88b10285bf9fb3633f97379c5bd061aa42f009d545b8ee803c081ddca02",
    "tipo": "uguale",
    "da": "tools/test-controlla-nuova-sessione.py"
   },
@@ -1221,7 +1221,7 @@
   },
   {
    "percorso": "tools/test-workflow-mario.py",
-   "sha256": "f0592d30853c3b2d852676fbe8158f1b4a4d571b8bb0abcd7315e1bb203a300e",
+   "sha256": "8faa8d2df21e67268290d38806d8d1a35c39227b7171a33b0da53355a21839b7",
    "tipo": "uguale",
    "da": "tools/test-workflow-mario.py"
   },
