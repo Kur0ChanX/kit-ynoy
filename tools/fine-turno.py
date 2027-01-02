@@ -10,12 +10,11 @@ Stampa, saltando le parti vuote:
 - «DA SISTEMARE PRIMA»: lavoro non salvato su GitHub, messaggi di Mario senza un esito scritto e «fatte» che non reggono più
   (tools/richieste.py, C16), e ciò che dicono gli hook veri dello Stop (GUARDA) fatti girare
   adesso, tutti insieme: notifiche non lette, giri fermi, foto mai chieste, nastro, codice cambiato senza prove;
-- «GIÀ DETTO»: Mario non ha scritto dopo il mio ultimo messaggio (mi ha svegliata un'altra chat, una sveglia, un giro):
+- «GIÀ DETTO»: Mario non ha scritto dopo il mio ultimo messaggio (mi ha svegliata un'altra chat, un promemoria, un giro):
   le righe che ha già letto, da non ripetere (foto di Mario 21/12 21:55: «mi scrivi le cose due volte»);
-- «SVEGLIA»: col modo «da solo» acceso, la ripresa da mettere (C19: prima la chiedeva solo lo Stop, DOPO il messaggio). Nel piano non c'è
-  più niente di libero: chiede di cercare altro lavoro; non ce n'è, si rilancia con `--cercato` (al programma, mai a Mario; C24-zj).
-  Se la chat riparte o si ferma lo dice un posto solo, `decidi` di .claude/hooks/da-solo.py: sveglia, titolo e domande vengono da lì.
-  Dove la piattaforma rifiuta la sveglia e nel piano c'è lavoro libero dice di continuare nello stesso turno, senza titolo né fondo (C30);
+- modo «da solo» acceso: se la chat va avanti o si ferma lo dice un posto solo, `decidi` di .claude/hooks/da-solo.py; titolo e domande vengono
+  da lì. Nel piano c'è lavoro libero: continuare nello stesso turno, senza titolo né fondo (C30). Non c'è: cercarne altro, e se manca
+  rilanciare con `--cercato` (al programma, mai a Mario; C24-zj);
 - «TITOLO»: il titolo da dare con set_session_title, se quello di adesso non va (giallo se il messaggio chiede a Mario);
 - «CONTROLLA»: per ogni domanda vecchia, vale ancora? (tools/riproponi.py). Superata: via la riga e si rilancia;
 - «FONDO»: le ultime righe del messaggio, da copiare così: le domande riproposte, fino a 3 con le nuove, ognuna con le scelte, e come si risponde, «📋 Piano di
@@ -231,13 +230,13 @@ def main():
             ds = modulo('da_solo', '.claude', 'hooks', 'da-solo.py')
             corto = ds.segna_cercato(dati, arg.cercato) if arg.cercato is not None else ''
             solo = ds.decidi(con_domanda if nuove else dati, segna=False)
-            da_fare += [x for x in (corto, '' if solo['sveglia'] else solo['motivo']) if x]
+            da_fare += [x for x in (corto, solo['motivo']) if x]
         except Exception as e:  # noqa: BLE001
             da_fare.append(f'da-solo: non controllato ({type(e).__name__}: {str(e)[:120]})')
     if solo.get('stato') in ('cerca', 'continua'):  # prima si sa se resta lavoro: titolo e domande dipendono dalla risposta
         print('DA SISTEMARE PRIMA:\n' + '\n'.join('- ' + x for x in da_fare) + '\n\nPoi rilancia questo comando: titolo e fondo li dà dopo.')
         return 1
-    lavora, sveglia, dopo = bool(solo.get('riparte')), solo.get('sveglia'), ''
+    lavora, dopo = bool(solo.get('riparte')), ''
     if not registro:
         da_fare.append('registro della chat non trovato: notifiche, giri, foto e prove non controllati (passa --registro)')
 
@@ -283,9 +282,6 @@ def main():
     pezzi = [dopo] if dopo else []
     if da_fare:
         pezzi.append('DA SISTEMARE PRIMA:\n' + '\n'.join('- ' + x for x in da_fare))
-    if sveglia:
-        pezzi.append(f'SVEGLIA (send_later, delay_minutes 1): «{sveglia}»' + (' · nello stesso passo del TITOLO' if giusto else '')
-                     + '\n' + solo['senno'])
     if giusto:
         pezzi.append(f'TITOLO (set_session_title): {giusto}')
     if solo.get('finito') and not aperte and not nuove:  # con una domanda aperta il perché è lei
@@ -303,8 +299,8 @@ def main():
             visto = json.load(f)
     except Exception:  # noqa: BLE001
         visto = {}
-    # Per la chat, non per Mario: «📣 Da ripetere oggi» (le vecchie le porta riproponi.py) e «🔎 Da provare» (li provo io)
-    aspettano = '\n'.join(r for r in aspettano.split('\n') if not r.startswith(('📣', '- 🔎 Da provare'))).strip()
+    # Per la chat, non per Mario: «🔎 Da provare» (li provo io)
+    aspettano = '\n'.join(r for r in aspettano.split('\n') if not r.startswith('- 🔎 Da provare')).strip()
     if lavora or aspettano == '⚠️ Aspettano te: 0' or (visto and visto.get('segno') == dc.segno_mario(gitdir)):
         aspettano = ''
     adesso = set(nuove.split(',')) | set(re.findall(r'\b' + LETTERE + r'(\d+)\b', blocchi))
@@ -328,7 +324,7 @@ def main():
         pass
     fondo = [x for x in (devo, aspettano, conta, blocchi) if x]  # le domande per ultime: le legge senza scorrere (Mario 23/12)
     if fondo:
-        scade = 'vale finché riparti da sola: se togli la sveglia o fermi l\'aiutante, rilancia questo comando; ' if lavora else ''
+        scade = 'vale finché riparti da sola: se fermi l\'aiutante o il comando in sottofondo, rilancia; ' if lavora else ''
         pezzi.append(f'FONDO ({scade}copialo così):\n' + '\n\n───\n'.join(fondo))
     print('\n\n'.join(pezzi) or 'fine turno: niente da sistemare, niente da aggiungere')
     return 1 if da_fare or giusto else 0

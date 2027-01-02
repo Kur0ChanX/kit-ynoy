@@ -205,7 +205,7 @@ try:
     with open(STO, "w", encoding="utf-8") as f:
         f.write(com_era)
     err = next((x for x in L if x.startswith("errori tornati")), "")
-    controlla("E20 ×2 ⬆ difesa da alzare (3 in tutto)" in err and "E4 ×2 ⬆" in err and "E36 ×1" in err and "RVC E20 ×1" in err
+    controlla("E20 ×2 ⬆ cerca la radice (3 in tutto)" in err and "E4 ×2 ⬆" in err and "E36 ×1" in err and "RVC E20 ×1" in err
               and "E33" not in err, "riga degli errori tornati", err)
     aiu = next((x for x in L if x.startswith("aiutanti")), "")
     controlla("opus" in aiu and "sonnet" in aiu and VECCHIO in aiu and "senza prezzo" in aiu, "riga degli aiutanti per motore", aiu)

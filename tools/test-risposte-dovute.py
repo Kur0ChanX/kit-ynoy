@@ -68,14 +68,14 @@ with tempfile.TemporaryDirectory() as d:
     ok('turno aperto dalla macchina: contano i due di Mario', '2 messaggi' in fine('Fatto.')[1])
     # all'arrivo
     scrivi(TRE[:4])
-    ok('nessun messaggio in coda: muto', 'C35' not in lancia('turno-breve.py', {}, 'tool')[1])
+    ok('nessun messaggio in coda: muto', 'C35' not in lancia('risposte_dovute.py', {}, 'arrivo')[1])
     scrivi(TRE[:5])
-    out = lancia('turno-breve.py', {}, 'tool')[1]
+    out = lancia('risposte_dovute.py', {}, 'arrivo')[1]
     ok('arriva la seconda: chiede subito la risposta alla prima', 'Poi alcune cose non so' in out and 'Cioè vorrei' not in out, out)
-    ok('detto una volta', 'C35' not in lancia('turno-breve.py', {}, 'tool')[1])
+    ok('detto una volta', 'C35' not in lancia('risposte_dovute.py', {}, 'arrivo')[1])
     scrivi(TRE[:4] + [mio('Su «Poi alcune cose non so…»: Opus.')] + TRE[4:5])
-    lancia('turno-breve.py', {}, 'stop')
-    ok('alla prima ho già risposto: muto', 'C35' not in lancia('turno-breve.py', {}, 'tool')[1])
+    os.remove(os.path.join(d, 'risposte-dovute-s.txt'))
+    ok('alla prima ho già risposto: muto', 'C35' not in lancia('risposte_dovute.py', {}, 'arrivo')[1])
     # prima del messaggio
     scrivi(TRE)
     r = subprocess.run([sys.executable, '-I', os.path.join(QUI, 'fine-turno.py'), '--registro', reg, '--progetto', d], capture_output=True, text=True, env=amb, cwd=d)

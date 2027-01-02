@@ -3,8 +3,7 @@
 prendere file vecchi non aggiornati»; prima, 23:17: «stai lavorando su un file vecchio … l'hai fatto molte volte»).
 
 Ferma Claude UNA volta per caso e sessione (al secondo tentativo passa) e dice cosa controllare. Una copia fatta con git
-(worktree, clone) è solo un AVVISO, il comando passa: un file vecchio lo ferma git all'unione (C19, 22/12: 20 fermate in 5
-giorni, 16 rifatte uguali, nessuna aveva preso un file vecchio). Quattro casi:
+(worktree, clone) non la guarda: un file vecchio lo ferma git all'unione (MC537: 30 avvisi su 30 a vuoto). Quattro casi:
   1. ramo indietro: Edit/Write su un file che il ramo remoto (dall'ultimo `git fetch`) ha cambiato in commit che il
      ramo locale non ha ancora → prima il merge, poi si rilegge il file.
   2. gemelli: un commit cambia solo una parte di un gruppo «a | b» di `.claude/gemelli.txt` (lo stesso disegno in più file)
@@ -12,7 +11,7 @@ giorni, 16 rifatte uguali, nessuna aveva preso un file vecchio). Quattro casi:
   3. copia generata: un commit cambia una copia «copia <- fonte» di `.claude/gemelli.txt` e non la sua fonte → si cambia la
      fonte e si rigenera. 2 e 3 sono avvisi dopo il commit (Kit 148): di lì passa ogni cambio, anche fatto con un comando.
   4. copia vecchia fuori dal progetto: Bash, Edit o Write che toccano una cartella in /tmp (scratchpad) con una copia
-     del progetto (git worktree o clone, oppure cartella con `app/`) diversa dal progetto di adesso → elenca i file
+     del progetto fatta senza git (cartella con `app/`) diversa dal progetto di adesso → elenca i file
      diversi (fuori da docs/ e archivio/). Cartelle con «prima» o «vecchi» nel nome: il vecchio voluto, passano.
 Memoria dei casi già visti: .git/file-vecchi-visti.json. Qualunque errore: silenzio, uscita 0.
 Prova: python3 -I tools/test-file-vecchi.py
@@ -156,27 +155,14 @@ def file_diversi(progetto, cartella):
 def caso_copia(progetto, cartella):
     if VOLUTI.search(os.path.basename(cartella)):
         return None
-    con_git = os.path.exists(os.path.join(cartella, '.git'))
-    if con_git:
-        sua = git(cartella, 'rev-parse', 'HEAD')
-        testa = git(progetto, 'rev-parse', 'HEAD')
-        if not sua or not testa or sua == testa or git(progetto, 'cat-file', '-t', sua) != 'commit':
-            return None
-        diversi = [r for r in (git(progetto, 'diff', '--name-only', '--no-renames', sua, testa) or '').splitlines()
-                   if not r.startswith(NON_CONTANO)]
-        cosa = f'è al commit {sua[:9]}, il progetto a {testa[:9]}'
-    else:
-        diversi = file_diversi(progetto, cartella)
-        cosa = 'è una copia con file diversi dal progetto di adesso'
+    if os.path.exists(os.path.join(cartella, '.git')):
+        return None  # worktree o clone: un file vecchio lo ferma git all'unione (30 avvisi a vuoto su 30, MC537)
+    diversi = file_diversi(progetto, cartella)
     if not diversi:
         return None
     impronta = hashlib.sha1('\n'.join(diversi).encode()).hexdigest()[:12]
-    if con_git:
-        return ('avviso|copia|%s|%s' % (cartella, impronta),
-                f'🕰️ Copia vecchia (E319): {cartella} {cosa}. File diversi: {elenco(diversi)}. Il comando è passato: se '
-                'lavori su uno di questi file, prima portalo alla versione di adesso; gli altri li unisce git.')
     return ('copia|%s|%s' % (cartella, impronta),
-            f'🕰️ Copia vecchia (E319): {cartella} {cosa}. File diversi: {elenco(diversi)}. Se sono le tue modifiche '
+            f'🕰️ Copia vecchia (E319): {cartella} è una copia con file diversi dal progetto di adesso. File diversi: {elenco(diversi)}. Se sono le tue modifiche '
             'volute o il «prima» di un confronto, rifai lo stesso comando: passa (meglio: «prima» nel nome della '
             'cartella). Sennò rifai la copia dal progetto di adesso, o portaci le correzioni, e poi lavora.')
 

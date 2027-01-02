@@ -372,6 +372,13 @@ with tempfile.TemporaryDirectory() as BASE:
     lavora(d, "due", T0, extra=data)
     lavora(d, "due", T0 + 5 * ORA)
     controlla("KIT FERMO" not in detto(d), "caso 6a: il primo giorno basta la domanda", detto(d))
+    controlla("trovato un'altra chat" not in detto(d), "caso 6a: chi l'ha trovato fa la domanda, niente riga in più", detto(d))
+    # 6a-bis · Magic Cross 02/01: la seconda chat dello stesso ramo (memoria sua vuota) lo sa, una volta, e non fa la stessa domanda
+    shutil.rmtree(os.path.join(d, ".git", "kit-aggiorna"))
+    lavora(d, "due", T0 + 6 * ORA)
+    lavora(d, "due", T0 + 9 * ORA)
+    controlla(detto(d).count("Kit 82 pronto, non ancora installato: l'ha trovato un'altra chat") == 1 and "UNA domanda" not in detto(d),
+              "caso 6a: un'altra chat dello stesso ramo lo sa, senza rifare la domanda", detto(d))
     with open(os.path.join(d, *DA_UNIRE.split("/")), "a", encoding="utf-8") as f:
         f.write(".claude/settings.json · sì di Mario\n")
     lavora(d, "due", T0 + 26 * ORA)

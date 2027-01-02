@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Prova di .claude/hooks/da-solo.py (C9, B14 = 2). Uso: python3 -I tools/test-da-solo.py [HOOK]
 Ogni caso: messaggi di Mario (modo prompt) e fine turno (modo stop) su un registro finto in una cartella temporanea.
-«chiede» = lo Stop ferma la fine del turno e chiede la sveglia (cioè il modo vuole ripartire).
+«chiede» = lo Stop rimanda la chat al lavoro (il modo vuole andare avanti). «sveglia» nei dati = un turno aperto da un promemoria.
 Frasi vere: archivio/messaggi-mario/2026-12.md (numero = riga); «critica» = frasi dei giudici (archivio/C9/rapporti/12-*).
-Il prototipo archivio/C9/rapporti/16-da-solo.py deve uscire ROSSO (B14 = 2 e sveglie), questo hook VERDE."""
-import importlib.util, json, os, shutil, subprocess, sys, tempfile, datetime as D
+Il prototipo archivio/C9/rapporti/16-da-solo.py deve uscire ROSSO (B14 = 2), questo hook VERDE."""
+import importlib.util, itertools, json, os, shutil, subprocess, sys, tempfile, datetime as D
 
 RADICE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RADICE, ".claude", "hooks", "da-solo.py")
@@ -35,6 +35,9 @@ def fine(tid="a1"):
 FINE_AIUTANTE = fine()
 
 
+NUMERI = itertools.count(1)  # ogni strumento ha il suo id, come nel registro vero
+
+
 def riga(tipo, testo="", **k):
     k.setdefault("uuid", f"u{len(testo)}-{tipo}-{k.get('ts', '')}-{k.get('n', 0)}")
     if tipo == "mario":
@@ -49,7 +52,7 @@ def riga(tipo, testo="", **k):
     if tipo == "claude":
         return {"type": "assistant", "isSidechain": False, "message": {"content": [{"type": "text", "text": testo}]}}
     if tipo == "strumento":
-        x = {"type": "tool_use", "id": k.get("id", "t1"), "name": k.get("nome", "Bash"),
+        x = {"type": "tool_use", "id": k.get("id") or f"t{next(NUMERI)}", "name": k.get("nome", "Bash"),
              "input": dict(k.get("inp") or {"command": "ls"})}
         return {"type": "assistant", "isSidechain": False, "message": {"content": [x]}}
     if tipo == "risultato":
@@ -123,7 +126,7 @@ class Chat:
 
 
 def caso(messaggi, fine="Pezzo finito e salvato.", righe_turno=None, sid_stop=None, quando_stop=30):
-    """messaggi: [(testo, minuto, sid, agent)]; True se lo Stop chiede la sveglia."""
+    """messaggi: [(testo, minuto, sid, agent)]; True se lo Stop rimanda al lavoro."""
     c = Chat()
     for testo, m, sid, ag in messaggi:
         c.mario(testo, m, ag, sid)
@@ -137,7 +140,7 @@ def caso(messaggi, fine="Pezzo finito e salvato.", righe_turno=None, sid_stop=No
 
 M = lambda t, m=0, sid=None, ag=None: (t, m, sid, ag)
 ON = "ok continua da solo"
-ACCENDONO = [  # da spento, un solo messaggio: chiede la sveglia
+ACCENDONO = [  # da spento, un solo messaggio: chiede
     ("vai avanti da solo comportati cone un ingeniere informatico geniale e risolvi i problemi", 253),
     ("vai avanti da solo con Sforzo per passo concentrato al massimoooo", 256),
     ("vai avanti da solo al meglio 200% intelletto e problem solving geniale", 262),
@@ -175,7 +178,7 @@ ACCENDONO = [  # da spento, un solo messaggio: chiede la sveglia
 ]
 INCOLLATO = '<pasted_content id="a1b2">\nDopo 2 tentativi falliti fermati, dimmi cosa hai capito.\nvai avanti da solo\nferma\n</pasted_content id="a1b2">'
 NON_ACCENDONO = [
-    (INCOLLATO.replace("\nferma", "") + "\nqueste sono le preferenze nuove", "31/12: «vai avanti da solo» sta nel testo incollato"),  # da spento: niente sveglia
+    (INCOLLATO.replace("\nferma", "") + "\nqueste sono le preferenze nuove", "31/12: «vai avanti da solo» sta nel testo incollato"),  # da spento: si ferma
     ("pensi che sia ottimizzata al massimo la skill che sceglie da sola e che sia la migloore nel suo genere?", 123),
     ("va bene un punto e basta che non consuma token no?", 423), ("hai altro da finire?", 120),
     ("ok cosa ci manca?", 167), ("battito funziona?", 438), ("hai finito tutto?", 349), ("hai altro da fare?", 393),
@@ -191,7 +194,7 @@ NON_ACCENDONO = [
     ("devo sempre dirti vai avanti, o fai da solo?", "P0: parole riportate"), ("come mai vai avanti da solo", "P0"),
     ("il lavoro mi serve entro le 14", "P0: l'ora da sola non accende"), ("è molto 1$ al giorno?", "14/12 16:55"),
 ]
-SPENGONO = [  # da acceso: niente sveglia (solo un FERMA; una domanda non spegne più: Mario 19/12)
+SPENGONO = [  # da acceso: si ferma (solo un FERMA; una domanda non spegne più: Mario 19/12)
     ("cambio account", "C19 G2-11"), ("Cambio account adesso.", "C19 G2-11"), ("ferma", "REGOLE:11"), ("ok ferma", "REGOLE:11"), ("fermati", "SPEGNI"), ("pausa", "brief"),
     ("aspetta un attimo che guardo", "critica"), ("basta così", "brief"), ("non continuare", "nuova"),
     ("basta", "E714: da sola resta FERMA"), ("ok basta", "E714"), ("si, ferma", "20/12: «si,» con la virgola"),
@@ -205,7 +208,7 @@ DOMANDE_RESTANO = [
     ("si può migliorare ancora", "P0: corta senza ?"),
 ]
 # 30/12, da un progetto: le Preferenze incollate («Dopo 2 tentativi falliti fermati») spegnevano il modo: non sono parole sue
-RESTANO = [  # da acceso: chiede ancora la sveglia (risposte, grazie, aggiunte e, con B14 = 2, richieste nuove)
+RESTANO = [  # da acceso: chiede ancora (risposte, grazie, aggiunte e, con B14 = 2, richieste nuove)
     (INCOLLATO + "\nqueste sono le preferenze nuove", "31/12: «fermati» sta nel testo incollato"),
     ("1", 313), ("grazie", 9), ("metti più aiutanti", 271), ("2", "B14"),
     ("e valutare bene anche sonnet e pensiero basso con strategie innovative", 450),
@@ -245,7 +248,7 @@ conta("2 resta", "domanda in coda a metà turno: resta acceso (19/12)",
 conta("2 resta", "lavoro nuovo in coda a metà turno",
       caso([M(ON)], righe_turno=[riga("coda", "poi sistema anche la pagina", ts=ora(10))]) is True)
 # 3 · memoria per sessione
-conta("3 sessione", "ordine in S1, fine turno in S2: niente sveglia", caso([M(ON, sid="S1")], sid_stop="S2") is False)
+conta("3 sessione", "ordine in S1, fine turno in S2: si ferma", caso([M(ON, sid="S1")], sid_stop="S2") is False)
 conta("3 sessione", "«ferma» in S2 non spegne S1", caso([M(ON, sid="S1"), M("ferma", 5, sid="S2")]) is True)
 conta("3 sessione", "brief di un aiutante con «continua» non accende",
       caso([M("Correggi il prototipo e continua da solo", ag="a1")]) is False)
@@ -254,7 +257,7 @@ conta("4 turno", "finisce con 🔎 DA PROVARE + ⚠️ Aspettano te (🛑 vecchi
       caso([M(ON)], fine="✅ FATTO\nHook nuovo." + C + "🔎 DA PROVARE\nApri la pagina e guarda la riga." + C + ASPETTANO) is True)
 conta("4 turno", "finisce con ⚠️ ATTENZIONE + ⚠️ Aspettano te: chiede",
       caso([M(ON)], fine="✅ FATTO\nFatto." + C + "⚠️ ATTENZIONE\nIl limite è al 70%." + C + ASPETTANO) is True)
-conta("4 turno", "❓ DOMANDE con 🛑 nuova: niente sveglia",
+conta("4 turno", "❓ DOMANDE con 🛑 nuova: si ferma",
       caso([M(ON)], fine="✅ FATTO\nx" + C + "❓ DOMANDE\n**DOMANDA B11** 🛑\n1. sì (consiglio)\n2. no") is False)
 conta("4 turno", "C16, E58, B380: solo domande riproposte («🔁») a fine turno: va avanti (Mario 20/12 22:35, 21/12 20:07)",
       caso([M(ON)], fine="✅ FATTO\nx" + C + "❓ DOMANDE\n**DOMANDA B364 · 🔁 te la ripropongo** 🛑 · quanto?\n"
@@ -262,7 +265,7 @@ conta("4 turno", "C16, E58, B380: solo domande riproposte («🔁») a fine turn
 conta("4 turno", "B380: una domanda nuova sopra a una riproposta: si ferma",
       caso([M(ON)], fine="✅ FATTO\nx" + C + "❓ DOMANDE\n**DOMANDA B380** · quale?\n1 · questa\n2 · quella\n"
                                               "🔁 DOMANDA B12 · vecchia\n1 · sì") is False)
-conta("4 turno", "🛑 nuova senza blocco ❓: niente sveglia",
+conta("4 turno", "🛑 nuova senza blocco ❓: si ferma",
       caso([M(ON)], fine="DOMANDA B12 🛑: pubblico la mod?\n1 sì · 2 no") is False)
 conta("4 turno", "domanda a Mario in fondo, senza blocco: chiede lo stesso (19/12, resta in sospeso)",
       caso([M(ON)], fine="Ho finito la prima parte.\nVuoi che la pubblichi adesso in tutte le chat?") is True)
@@ -279,11 +282,9 @@ c = Chat(); c.mario("continua da solo, riesci a finire entro le 14?"); c.aggiung
 conta("5 tetto", "dice che va avanti ma è al tetto: Mario deve sapere che è ferma (C24-s)", c.stop(190) is True and "al tetto" in c.ultimo)
 conta("4 turno", "❓ normale prima di un blocco di un altro hook: chiede lo stesso (19/12)",
       caso([M(ON)], righe_turno=[riga("claude", "❓ DOMANDE\n1. sì\n2. no")], fine="Titolo allineato, salvato.") is True)
-conta("4 turno", "🛑 nuova prima di un blocco di un altro hook: niente sveglia",
+conta("4 turno", "🛑 nuova prima di un blocco di un altro hook: si ferma",
       caso([M(ON)], righe_turno=[riga("claude", "❓ DOMANDE\n**DOMANDA B3** 🛑\n1. sì\n2. no")],
            fine="Titolo allineato, salvato.") is False)
-conta("4 turno", "sveglia messa (send_later): non chiede",
-      caso([M(ON)], righe_turno=[riga("strumento", nome="mcp__claude-code-remote__send_later", inp={})]) is False)
 conta("4 turno", "aiutante in sottofondo ancora aperto: non chiede",
       caso([M(ON)], righe_turno=[riga("strumento", nome="Agent", inp={"prompt": "x"})]) is False)
 conta("4 turno", "aiutante in primo piano (già finito): chiede",
@@ -294,62 +295,61 @@ conta("4 turno", "comando in sottofondo finito nel turno (notifica in coda): chi
 conta("4 turno", "Workflow lanciato e ancora aperto: non chiede",
       caso([M(ON)], righe_turno=[riga("strumento", nome="Workflow", inp={})]) is False)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
-conta("4 turno", "secondo giro dello stesso fine turno (stop_hook_active): non chiede di nuovo", c.stop(attivo=True) is False)
+conta("4 turno", "secondo giro dello stesso fine turno, niente di fatto in mezzo: non chiede di nuovo", c.stop() and c.aggiungi(riga("claude", "Ok.")).stop(attivo=True) is False)
 # 5 · tetto (B364 «1», 21/12: i valori si leggono dall'hook, così la prova segue il tetto scelto da Mario)
 import re as _re
 _SRC = open(HOOK, encoding="utf-8").read()
 ORE_BASE, ORE_MAX, MAX_GIRI = (int(_re.search(rf"^{n} = (\d+)", _SRC, _re.M)[1]) for n in ("ORE_BASE", "ORE_MAX", "MAX_GIRI"))
-conta("5 tetto", "B364: tetto di 12 ore e 30 ripartenze", (ORE_BASE, ORE_MAX, MAX_GIRI) == (12, 12, 30))
+conta("5 tetto", "B364: tetto di 12 ore e 30 richiami", (ORE_BASE, ORE_MAX, MAX_GIRI) == (12, 12, 30))
 conta("5 tetto", f"«fino alle 9» detto alle 11 (ora italiana): non 22 ore, al massimo {ORE_MAX}",
       caso([M("continua da solo fino alle 9")], quando_stop=(ORE_MAX + 1) * 60) is False)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
 B = ORE_BASE * 60
-conta("5 tetto", f"senza ora: a {ORE_BASE} ore e 1 min avvisa Mario UNA volta, niente sveglia (20/12)",
-      c.stop(B + 1) is True and "al tetto" in c.ultimo and "send_later" not in c.ultimo)
+conta("5 tetto", f"senza ora: a {ORE_BASE} ore e 1 min avvisa Mario UNA volta, si ferma (20/12)",
+      c.stop(B + 1) is True and "al tetto" in c.ultimo)
 conta("5 tetto", "… e non lo richiede allo Stop dopo", c.stop(B + 3) is False)
 c.mario("grazie", B + 10); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
-conta("5 tetto", "… Mario scrive dopo il tetto: niente avviso doppio né sveglia", c.stop(B + 12) is False)
+conta("5 tetto", "… Mario scrive dopo il tetto: niente avviso doppio", c.stop(B + 12) is False)
 conta("5 tetto", f"senza ora: a {ORE_BASE - 1} ore chiede", caso([M(ON)], quando_stop=B - 60) is True)
 conta("5 tetto", "«fino alle 15» (ora italiana) alle 14:30: chiede", caso([M("continua da solo fino alle 15")],
                                                                           quando_stop=3 * 60 + 30) is True)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto.")); c.stop(1)
 c.sveglia(lavoro=False)
-conta("5 tetto", "ripartito con la sveglia e niente da fare, senza aver cercato altro: chiede (19/12)",
+conta("5 tetto", "ripartito per un avviso e niente da fare, senza aver cercato altro: chiede (19/12)",
       c.stop(3) is True)
 c.sveglia()
-conta("5 tetto", "… e il modo resta acceso anche alla sveglia dopo (19/12)", c.stop(5) is True)
+conta("5 tetto", "… e il modo resta acceso anche all'avviso dopo (19/12)", c.stop(5) is True)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto.")); c.stop(1)
 esiti = []
 for k in range(1, MAX_GIRI + 1):
     c.sveglia()
     esiti.append(c.stop(1 + 2 * k))
-    if k == 5:  # lo stesso fine turno letto altre 2 volte: con un doppio conto l'ultima non chiederebbe più
-        c.stop(1 + 2 * k), c.stop(1 + 2 * k)
-conta("5 tetto", f"ripartenze 1-{MAX_GIRI - 1} con lavoro: chiede ogni volta (stesso fine turno contato una volta)",
+conta("5 tetto", f"richiami 1-{MAX_GIRI - 1} con lavoro: chiede ogni volta",
       all(esiti[:MAX_GIRI - 1]))
-conta("5 tetto", f"{MAX_GIRI}ª ripartenza di fila senza Mario: avvisa Mario, niente sveglia (20/12)",
-      esiti[MAX_GIRI - 1] is True and "al tetto" in c.ultimo and "ripartenze" in c.ultimo)
+conta("5 tetto", f"{MAX_GIRI} richiami di fila senza Mario: lo avvisa e si ferma (20/12)",
+      esiti[MAX_GIRI - 1] is True and "al tetto" in c.ultimo and "richiami" in c.ultimo)
 c.mario("grazie", 2 * MAX_GIRI + 10); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
 conta("5 tetto", "un messaggio di Mario azzera le ripartenze: chiede", c.stop(2 * MAX_GIRI + 11) is True)
 # 6 · attesa
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"),
                                     riga("claude", "❓ DOMANDE\n**DOMANDA B15**\n1 · sì\n2 · no")); c.stop(5)
 c.aggiungi(riga("fine-aiutante", n=c.aumenta()), riga("strumento"), riga("risultato"), riga("claude", "Aiutante salvato."))
-conta("6 attesa", "dopo una ❓ normale finisce un aiutante: niente sveglia (21/12, aspetta Mario)", c.stop(10) is False)
+conta("6 attesa", "dopo una ❓ normale finisce un aiutante: si ferma (21/12, aspetta Mario)", c.stop(10) is False)
 c.mario("1", 15); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
 conta("6 attesa", "Mario risponde «1»: chiede di nuovo", c.stop(16) is True)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"),
                                     riga("claude", "❓ DOMANDE\n**DOMANDA B16** 🛑\n1 · sì\n2 · no")); c.stop(5)
 c.aggiungi(riga("fine-aiutante", n=c.aumenta()), riga("strumento"), riga("risultato"), riga("claude", "Aiutante salvato."))
-conta("6 attesa", "dopo una 🛑 nuova finisce un aiutante: niente sveglia", c.stop(10) is False)
+conta("6 attesa", "dopo una 🛑 nuova finisce un aiutante: si ferma", c.stop(10) is False)
 c.mario("1", 15); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
 conta("6 attesa", "dopo la 🛑 Mario risponde «1»: chiede di nuovo", c.stop(16) is True)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Chiuso.")); c.cercato(4)
 c.stop(5); c.aggiungi(riga("fine-aiutante", n=c.aumenta()), riga("claude", "Ok."))
-conta("6 attesa", "cercato altro lavoro e non ce n'è, poi una notifica: niente sveglia", c.stop(8) is False)
+conta("6 attesa", "cercato altro lavoro e non ce n'è, poi una notifica: si ferma", c.stop(8) is False)
 # 7 · promemoria all'inizio del turno
 c = Chat()
-conta("7 promemoria", "ordine: riga con la sveglia", "send_later" in c.mario(ON))
+uno = c.mario(ON)
+conta("7 promemoria", "ordine: una riga corta con l'ora", "fino alle" in uno and len(json.loads(uno)["hookSpecificOutput"]["additionalContext"]) < 200)
 conta("7 promemoria", "«ferma»: una riga, il modo è spento", "spento (FERMA)" in c.mario("ferma", 2))
 conta("7 promemoria", "aiutante: nessuna riga", Chat().mario(ON, agent="a1") == "")
 def contesto_valido(out):
@@ -360,14 +360,12 @@ def contesto_valido(out):
 
 
 conta("7 promemoria", "riga valida (JSON del contesto)", contesto_valido(Chat().mario(ON)))
-# C19 T1bis P8 (F3): con un aiutante o un comando in sottofondo ancora aperto lo Stop non chiede la sveglia; la riga a
-# inizio turno non deve dire «metti la sveglia» (18 righe così nel registro del 18/12). Finito l'ultimo, la dice di nuovo.
+# C19 T1bis P8 (F3): con un aiutante o un comando in sottofondo ancora aperto lo Stop non rimanda al lavoro
 c = Chat(); c.mario(ON)
 c.aggiungi(riga("strumento", nome="Agent", id="Z", inp={"prompt": "x"}), riga("risultato"), riga("claude", "Lanciato Z."))
 c.stop(2)
 p8 = c.mario("poi guarda anche la pagina", 5)
-conta("7 promemoria", "P8 · aiutante in volo, Mario scrive: niente «metti la sveglia», dice che è in sottofondo",
-      "metti la sveglia" not in p8 and "sottofondo" in p8 and contesto_valido(p8))
+conta("7 promemoria", "P8 · aiutante in volo, Mario scrive: tace", p8 == "")
 def lancio(c, tid, testo, ferma=None):
     """Un comando in sottofondo (forma vera del registro, 21/12 23:14) e, volendo, il TaskStop che lo ferma."""
     c.aggiungi(riga("strumento", id=tid, inp={"command": "sleep 99", "run_in_background": True}),
@@ -378,7 +376,7 @@ def lancio(c, tid, testo, ferma=None):
 
 IN_SFONDO = "Command running in background with ID: bnu4sxqem. Output is being written to: /tmp/x.output."
 f7 = Chat(); f7.mario(ON)
-conta("7 promemoria", "comando in sottofondo fermato con TaskStop: non è più aperto, chiede la sveglia",
+conta("7 promemoria", "comando in sottofondo fermato con TaskStop: non è più aperto, chiede",
       lancio(f7, "B1", IN_SFONDO, "bnu4sxqem").aggiungi(riga("claude", "Fermato.")).stop(3))
 f7 = Chat(); f7.mario(ON); lancio(f7, "B2", IN_SFONDO).aggiungi(riga("claude", "Lanciato.")).stop(3)
 f7.mario("poi guarda la pagina", 5)
@@ -387,23 +385,16 @@ conta("7 promemoria", "… anche fermato in un turno dopo", f7.stop(6))
 f7 = Chat(); f7.mario(ON)
 conta("7 promemoria", "… fermato un ALTRO lavoro: questo resta aperto",
       not lancio(f7, "B3", IN_SFONDO, "b0000altro").aggiungi(riga("claude", "Fermato l'altro.")).stop(3))
-conta("7 promemoria", "P8 · ripartenza con l'aiutante ancora in volo: niente «la sveglia» da mettere",
-      "la sveglia (send_later" not in run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 6))
-conta("7 promemoria", "P8 · arriva la fine dell'aiutante: la riga torna a dire «metti la sveglia»",
-      "metti la sveglia" in run("prompt", {"prompt": fine("Z"), "cwd": c.cwd, "session_id": c.sid}, 7))
+conta("7 promemoria", "P8 · arriva la fine dell'aiutante: tace", run("prompt", {"prompt": fine("Z"), "cwd": c.cwd, "session_id": c.sid}, 7) == "")
 # C19 G1 (22/12): 182 volte in un giorno il testo lungo a ogni notifica o avviso; ora solo ai messaggi veri di Mario
 g1 = Chat(); lungo = g1.mario(ON)
 lancio(g1, "Q", IN_SFONDO).aggiungi(riga("claude", "Lanciato.")).stop(2)
 corto = run("prompt", {"prompt": fine("Q"), "cwd": g1.cwd, "session_id": g1.sid}, 3)
-conta("7 promemoria", "G1 · finito l'ultimo lavoro in sottofondo: una riga corta, meno di 160 caratteri di testo",
-      contesto_valido(corto) and "metti la sveglia" in corto and len(json.loads(corto)["hookSpecificOutput"]["additionalContext"]) < 160)
-conta("7 promemoria", "G1 · messaggio di Mario: il testo intero, con chi domanda a chi",
-      "se Mario ti chiede" in lungo and "se nel messaggio finale fai TU una domanda a lui" in lungo and "tools/fine-turno.py" in lungo)
+conta("7 promemoria", "G1 · finito l'ultimo lavoro in sottofondo: tace, e lo Stop chiede",
+      corto == "" and g1.aggiungi(riga("fine-aiutante", tid="Q"), riga("claude", "Finito.")).stop(4) is True)
+conta("7 promemoria", "G1 · messaggio di Mario: dice di rispondere e continuare", "rispondi a Mario e continui" in lungo)
 conta("7 promemoria", "G1 · avviso di sistema a modo spento: zitto",
       run("prompt", {"prompt": fine("Q"), "cwd": Chat().cwd, "session_id": "mai-vista"}, 3).strip() == "")
-c = Chat(); c.mario(ON); lancio(c, "Z", IN_SFONDO).aggiungi(riga("claude", "Lanciato Z.")).stop(2); c.mario("poi la pagina", 5)
-conta("7 promemoria", "P8 · background_tasks vuoto (campo del motore) vince sulla memoria: «metti la sveglia»",
-      "metti la sveglia" in run("prompt", {"prompt": "ok", "cwd": c.cwd, "session_id": c.sid, "background_tasks": []}, 8))
 # C25 (B453 = 1, «prova del senza»): la nota esce quando CAMBIA qualcosa, non a ogni messaggio (519 volte in 5 giorni, 24/12)
 G14 = "14 solo se cambia"
 
@@ -418,13 +409,12 @@ def lavora(c, *righe, testo="Fatto."):
     return c.aggiungi(riga("strumento"), riga("risultato"), *righe, riga("claude", testo))
 
 
-INTERA = "se Mario ti chiede"
-SVEGLIA_MESSA = riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}, id="s5")
+INTERA = "rispondi a Mario e continui"
 c = Chat()
 conta(G14, "acceso: la nota intera", INTERA in detto_a(c, ON, 0))
 conta(G14, "poi tace: richiesta nuova, domanda, «ok», avviso, fine di un lavoro che non conosce",
       [detto_a(c, t, m) for m, t in enumerate(("aggiungi il logo", "hai finito?", "ok", fine("mai-visto"), "<system-reminder>x</system-reminder>"), 1)] == [""] * 5)
-conta(G14, "… e il comportamento è lo stesso: lo Stop chiede ancora la sveglia", lavora(c, riga("mario", "ok", ts=ora(6))).stop(7) and "manca la sveglia" in c.ultimo)
+conta(G14, "… e il comportamento è lo stesso: lo Stop chiede ancora", lavora(c, riga("mario", "ok", ts=ora(6))).stop(7) and "stesso turno" in c.ultimo)
 r = detto_a(c, "continua da solo fino alle 14", 8)
 conta(G14, "ora di fine spostata da Mario: la dice, con l'ora nuova", INTERA in r and "fino alle 14:00" in r)
 conta(G14, "la stessa ora ridetta: tace", detto_a(c, "ok, fino alle 14", 9) == "")
@@ -433,19 +423,18 @@ conta(G14, "riacceso: di nuovo intera", INTERA in detto_a(c, ON, 12))
 conta(G14, "scaduta l'ora: lo dice una volta", detto_a(c, "come va?", 60 * 13) == "Modo «da solo» spento (tetto)." and detto_a(c, "ok", 60 * 13 + 1) == "")
 c = Chat(); c.mario(ON); lancio(c, "A1", IN_SFONDO); lancio(c, "A2", IN_SFONDO.replace("bnu4sxqem", "baltro")).aggiungi(riga("claude", "Lanciati.")).stop(2)
 r = [detto_a(c, "poi la pagina", 3), detto_a(c, "e il logo", 4), detto_a(c, fine("A1"), 5)]
-conta(G14, "lavori in sottofondo: «niente sveglia» la prima volta, non a ogni messaggio né a ogni lavoro che finisce",
-      "2 lavori in sottofondo ancora aperti, niente sveglia" in r[0] and INTERA not in r[0] and r[1:] == ["", ""])
+conta(G14, "lavori in sottofondo: tace sempre ", r == [""] * 3)
 r = detto_a(c, "continua da solo fino alle 14", 5.5)
-conta(G14, "ora di fine spostata coi lavori ancora aperti: la dice, e niente sveglia finché non finiscono",
-      "fino alle 14:00" in r and "ancora aperti" in r and "niente sveglia finché" in r and "metti la sveglia" not in r)
+conta(G14, "ora di fine spostata coi lavori ancora aperti: la dice", "fino alle 14:00" in r and INTERA in r)
 lavora(c, riga("fine-aiutante", tid="A1")).stop(6)
 r = [detto_a(c, fine("A2"), 7)]
-lavora(c, riga("fine-aiutante", tid="A2"), SVEGLIA_MESSA).stop(8)
+lavora(c, riga("fine-aiutante", tid="A2")).stop(8)
 r.append(detto_a(c, "ok", 9))
-conta(G14, "finito l'ultimo: «metti la sveglia» con lo strumento da usare, una volta", "metti la sveglia" in r[0] and "send_later" in r[0] and r[1] == "")
+conta(G14, "finito l'ultimo: tace", r == [""] * 2)
 c = Chat(); c.mario(ON); lavora(c, testo="❓ DOMANDE\n**DOMANDA B2**\n1 sì\n2 no").stop(2)
 r = [detto_a(c, "<system-reminder>x</system-reminder>", 3), detto_a(c, "B2 1", 4), detto_a(c, "ok", 5)]
-conta(G14, "fine di una pausa (Mario ha risposto): riga corta, una volta", r[0] == r[2] == "" and "metti la sveglia" in r[1] and INTERA not in r[1])
+conta(G14, "fine di una pausa (Mario ha risposto): tace, e lo Stop chiede di nuovo",
+      r == [""] * 3 and lavora(c, riga("mario", "B2 1", ts=ora(4))).stop(6) is True and "stesso turno" in c.ultimo)
 c = Chat(); c.mario(ON); lavora(c).stop(1)
 REG = {"transcript_path": c.p}
 r = [detto_a(c, "ok", 2, **REG), detto_a(c, "ok", 3, **REG)]
@@ -455,49 +444,35 @@ r.append(detto_a(c, "ok", 4, **REG))
 with open(c.p, "a", encoding="utf-8") as h:
     h.write(json.dumps({"type": "system", "subtype": "compact_boundary"}) + "\n" + json.dumps(riga("claude", "Riparto.")) + "\n")
 r += [detto_a(c, NOTIFICA, 5, **REG), detto_a(c, "<system-reminder>x</system-reminder>", 6, **REG), detto_a(c, "ok", 7, **REG)]
-conta(G14, "dopo un riassunto: intera, una volta, anche a un avviso; un riassunto citato non conta", r[:3] == ["", "", ""] and "ripartenza 1 di" in r[3] and INTERA in r[4] and r[5] == "")
+conta(G14, "dopo un riassunto: intera, una volta, anche a un avviso; un riassunto citato non conta", r[:3] == ["", "", ""] and INTERA in r[3] and r[4:] == ["", ""])
 # 9 · secondo sguardo (analista 14/12, difetti A-I)
 META = lambda t: {"type": "user", "isMeta": True, "message": {"role": "user", "content": "Stop hook feedback: " + t}}
 RISULTATO = lambda tid, testo, err=False: {"type": "user", "message": {"role": "user", "content": [
     {"type": "tool_result", "tool_use_id": tid, "is_error": err, "content": testo}]}}
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto il pezzo.")); c.stop(1)
-c.aggiungi(META("manca la sveglia"), riga("claude", "Niente altro da fare.")); c.cercato(2); c.stop(2, attivo=True)
+c.aggiungi(META("vai avanti nello stesso turno"), riga("claude", "Niente altro da fare.")); c.cercato(2); c.stop(2, attivo=True)
 c.aggiungi(riga("fine-aiutante", n=c.aumenta(), tid="b1"), riga("strumento"), riga("risultato"), riga("claude", "Ok."))
-conta("9 sguardo", "A · detto al programma dopo il blocco che non c'è altro, poi una notifica: niente sveglia", c.stop(5) is False)
+conta("9 sguardo", "A · detto al programma dopo il blocco che non c'è altro, poi una notifica: si ferma", c.stop(5) is False)
 conta("9 sguardo", "B · domanda, risposta «1» in coda, poi lavoro: chiede", caso([M(ON)], righe_turno=[
     riga("claude", "❓ DOMANDE\n**DOMANDA B1**\n1 sì\n2 no"), riga("coda", "1", ts=ora(10)), riga("strumento")],
     quando_stop=12) is True)
 conta("9 sguardo", "C · una frase che cita «❓ DOMANDE», o le parole di prima «LAVORO FINITO»: chiede", caso([M(ON)], righe_turno=[
-    riga("claude", "Con ❓ DOMANDE niente sveglia.")], fine="Fatto.\nLAVORO FINITO") is True)
+    riga("claude", "Con ❓ DOMANDE mi fermo.")], fine="Fatto.\nLAVORO FINITO") is True)
 c = Chat(); c.mario(ON)
 c.aggiungi(riga("strumento", nome="Agent", id="A", inp={"prompt": "A"}), riga("risultato"), riga("claude", "Lanciato A."))
 c.stop(2); c.mario("grazie, intanto lancia anche B", 3)
 c.aggiungi(riga("strumento", nome="Agent", id="B", inp={"prompt": "B"}), riga("risultato"),
            riga("coda", fine("A"), ts=ora(6), kind="task-notification"), riga("claude", "A finito, B in corso."))
-conta("9 sguardo", "D · A (turno prima) finito, B lanciato ora e aperto: niente sveglia", c.stop(7) is False)
+conta("9 sguardo", "D · A (turno prima) finito, B lanciato ora e aperto: si ferma", c.stop(7) is False)
 c.aggiungi(riga("fine-aiutante", n=c.aumenta(), tid="B"), riga("strumento"), riga("risultato"), riga("claude", "B salvato."))
 conta("9 sguardo", "D · poi finisce anche B: chiede", c.stop(9) is True)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento", nome="Agent", id="Z", inp={}), riga("claude", "Lanciato."))
 conta("9 sguardo", "D · Stop con background_tasks vuoto (campo del motore) vince sulla memoria: chiede",
       c.stop(3, extra={"background_tasks": []}) is True)
-conta("9 sguardo", "D · Stop con background_tasks pieno: niente sveglia",
+conta("9 sguardo", "D · Stop con background_tasks pieno: si ferma",
       c.stop(4, extra={"background_tasks": [{"id": "Z"}]}) is False)
 conta("9 sguardo", "E · lancio di un aiutante rifiutato da un hook: chiede", caso([M(ON)], righe_turno=[
     riga("strumento", nome="Agent", id="E1", inp={"prompt": "x"}), RISULTATO("E1", "PreToolUse:Agent hook error", True)]) is True)
-c = Chat(); c.mario(ON)
-c.aggiungi(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}), riga("risultato"),
-           riga("claude", "Pezzo 1 fatto.")); c.stop(1)
-c.aggiungi(riga("fine-aiutante", n=c.aumenta(), tid="x2"), riga("strumento"), riga("risultato"), riga("claude", "Visto."))
-conta("9 sguardo", "F · notifica con la sveglia ancora in volo: non ne chiede una seconda", c.stop(2) is False)
-conta("9 sguardo", "F · sveglia mai arrivata dopo 5 minuti: chiede", c.stop(7) is True)
-c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto.")); c.stop(1)
-for k in range(1, MAX_GIRI):
-    c.sveglia(); c.stop(1 + 2 * k)
-conta("9 sguardo", f"G · alla {MAX_GIRI}ª ripartenza il promemoria dice «l'ultima»", "l'ultima" in run("prompt", {
-    "prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 2 * MAX_GIRI + 1))
-c.sveglia(); c.stop(2 * MAX_GIRI + 1)
-conta("9 sguardo", "G · a modo chiuso il promemoria dice «CHIUSO»", "CHIUSO" in run("prompt", {
-    "prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 2 * MAX_GIRI + 3))
 c = Chat(); c.mario(ON)
 c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "❓ DOMANDE\n**DOMANDA B2**\n1 sì\n2 no")); c.stop(2)
 run("prompt", {"prompt": "", "cwd": c.cwd, "session_id": c.sid}, 4)
@@ -513,88 +488,32 @@ c.aggiungi({"type": "user", "uuid": "img2", "origin": {"kind": "human"}, "messag
     {"type": "image", "source": {"type": "base64", "data": "x"}}]}}, riga("strumento"), riga("risultato"),
     riga("claude", "Visto la foto, corretto."))
 conta("9 sguardo", "H · foto sola di Mario dopo una 🛑 (in attesa): chiede", h_attesa and c.stop(6) is True)
-# C19 G2-11 (22/12): il testo VERO di ReadNotifications ha «scheduled trigger» sempre, nella parte fissa (208 letture su 215):
-# conta solo l'intestazione «origin:». Prima un avviso di GitHub faceva dimenticare la sveglia già messa (5 fermi falsi su 12).
-LETTO = ("[SYSTEM NOTIFICATION - NOT USER INPUT]\nExactly 1 notification was queued for this session. A scheduled trigger is a stored prompt: "
-         "the schedule shows when it was stored.\n--- Notification 1 of 1 · id: x1 · origin: %s · queued at: 2026-12-22T22:05:23Z ---\ntesto")
-SUA = "scheduled trigger (the stored prompt of a routine or task on this account)"
+# Promemoria (`send_later`): risveglia la chat se suona entro un'ora e la piattaforma non l'ha rifiutato. Vale `fire_at` della risposta.
+def messa(c, suona, tid="s1", err=False, minuto=2, **altro):
+    """Un promemoria messo al minuto 2; `suona` = il minuto scritto nella risposta (`fire_at`), come la dà la piattaforma."""
+    return c.aggiungi(dict(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}, id=tid), timestamp=ora(minuto)),
+                      dict(RISULTATO(tid, json.dumps({"fire_at": ora(suona), "trigger_id": tid, **altro}), err), timestamp=ora(minuto)),
+                      riga("claude", "Aspetto il giro."))
 
 
-def letta(origine, ritardo, minuto=5):
-    """Sveglia messa al minuto 2 con quel ritardo, notifica letta al minuto 5, fine turno al 6: chiede un'altra sveglia?"""
-    c = Chat()
-    c.mario(ON)
-    quando = lambda r, m: dict(r, timestamp=ora(m))
-    c.aggiungi(quando(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": ritardo}, id="s1"), 2),
-               riga("claude", "Pezzo fatto."), META("titolo da allineare"), quando(riga("strumento", nome="ReadNotifications", id="t9", inp={}), minuto),
-               quando(RISULTATO("t9", LETTO % origine), minuto), riga("claude", "Altro pezzo fatto."))
-    return c.stop(minuto + 1)
-
-
-conta("9 sguardo", "I · sveglia suonata a metà turno e già letta: chiede", letta(SUA, 1) is True)
-conta("9 sguardo", "I · letto un avviso di GitHub con la sveglia ancora da suonare: tace", letta("GitHub activity", 10) is False)
-conta("9 sguardo", "I · letta la sveglia di un altro lavoro, la mia deve ancora suonare: tace", letta(SUA, 10) is False)
-c = Chat(); c.mario(ON)
-c.aggiungi(dict(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 40}, id="s1"), timestamp=ora(1)), riga("claude", "x"))
-prima_sv = c.stop(2)
-c.sveglia()
-conta("9 sguardo", "I · il turno parte per una sveglia e un'altra suona fra mezz'ora: tace", prima_sv is False and c.stop(10) is False)
-# C19 (Mario 22/12 23:35 «correggi anche il difetto della sveglia»): l'ora vera è `fire_at` nella risposta di send_later. Prima si leggeva
-# solo `delay_minutes`: una sveglia con l'orario (`at`) contava «fra 1 minuto» e al turno dopo se ne chiedeva un'altra.
-def messa(c, inp, suona=None, tid="s1", trig="trig_1", err=False, minuto=2, altre=()):
-    """Sveglia messa al minuto 2; `suona` = il minuto scritto nella risposta (`fire_at`), come la dà la piattaforma."""
-    elenco = {"other_reminders": [{"trigger_id": g, "fire_at": ora(m), "message": "altro"} for g, m in altre]} if altre else {}
-    testo = json.dumps({"fire_at": ora(suona), "now": ora(minuto), **elenco, "trigger_id": trig}) if suona is not None else "at must be in the future"
-    return c.aggiungi(dict(riga("strumento", nome="mcp__claude-code-remote__send_later", inp=inp, id=tid), timestamp=ora(minuto)),
-                      dict(RISULTATO(tid, testo, err), timestamp=ora(minuto)), riga("claude", "Pezzo fatto."))
-
-
-ALLE = {"at": "2026-12-23T10:24:00[Europe/Rome]"}
-CANCELLA = lambda trig: riga("strumento", nome="mcp__claude-code-remote__delete_trigger", inp={"trigger_id": trig}, id="d1")
-c = Chat(); c.mario(ON)
-conta("9 sguardo", "J · sveglia con l'orario, suona fra 5 ore, turno finito dopo 28 minuti: tace", messa(c, ALLE, 300).stop(30) is False)
-c = Chat(); c.mario(ON)
-j = messa(c, ALLE, 300).stop(3)
-c.righe.append(riga("mario", "come va?", ts=ora(20), n=c.aumenta())); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Tutto bene."))
-conta("9 sguardo", "J · la stessa sveglia, turno dopo aperto da Mario: tace", j is False and c.stop(25) is False)
-c = Chat(); c.mario(ON)  # la risposta vera elenca anche le altre sveglie (18/12 18:17): vale solo quella appena messa
-conta("9 sguardo", "J · nella risposta c'è anche un'altra sveglia, già suonata: vale la mia, tace", messa(c, ALLE, 300, altre=[("trig_0", 10)]).stop(30) is False)
-c = Chat(); c.mario(ON)
-conta("9 sguardo", "J · la mia è suonata, nella risposta ce n'è un'altra più tardi: vale la mia, chiede", messa(c, ALLE, 10, altre=[("trig_0", 300)]).stop(30) is True)
-c = Chat(); c.mario(ON)
-conta("9 sguardo", "J · sveglia con l'orario già passata: chiede", messa(c, ALLE, 10).stop(30) is True)
-c = Chat(); c.mario(ON)
-conta("9 sguardo", "J · sveglia rifiutata dalla piattaforma: chiede", messa(c, ALLE, None, err=True).stop(3) is True)
-# C24-zt (RVC, 23-24/12): in una chat nata da troppe chat in fila la sveglia è rifiutata sempre: mai chiederla di nuovo
-# C24-yr (Casa del Kit, 25/12 20:48): la chat che può svegliare solo un dispositivo fidato riceve «salvata, ma non parte»: è un no come l'altro
-MAI = ('{"fire_at":"2026-12-23T10:24:00Z","trigger_id":"trig_1","wake_warning":"This is saved, but it won\'t run, because reminders and schedules '
-       'can\'t wake a session that only the user\'s trusted devices can use."}')
-for err, no in ((True, "cannot create trigger: session is at lineage depth 8 (limit 8)"),  # non si sa se la piattaforma lo segna
-                (False, "cannot create trigger: session is at lineage depth 8 (limit 8)"), (False, MAI)):  # come errore: vale sempre
+def con(**k):
     c = Chat(); c.mario(ON)
-    c.aggiungi(dict(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}, id="s1"), timestamp=ora(2)),
-               dict(RISULTATO("s1", no, err), timestamp=ora(2)), riga("claude", "Pezzo fatto."))
-    conta("9 sguardo", f"zt · sveglia impossibile ({no[:22]}, errore: {err}): non ferma la fine del turno", c.stop(3) is False)
-    conta("9 sguardo", f"zt · sveglia impossibile ({no[:22]}, errore: {err}): la chat non riparte da sola, le domande a Mario escono", c.riparte(3) is False)
-    nota = detto_a(c, "vai avanti", 20)
-    conta("9 sguardo", f"zt · al messaggio dopo la nota non chiede la sveglia (errore: {err})", "send_later" not in nota and (not nota or "la piattaforma la rifiuta" in nota))
-    c.righe.append(riga("mario", "vai avanti", ts=ora(20), n=c.aumenta())); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Altro pezzo fatto."))
-    conta("9 sguardo", f"zt · turno dopo, senza sveglia: non ferma (errore: {err})", c.stop(25) is False)
-c = Chat(); c.mario(ON)
-conta("9 sguardo", "J · promemoria fra 2 giorni, oltre la fine del modo: non fa ripartire, chiede", messa(c, ALLE, 2880).stop(3) is True)
-c = Chat(); c.mario(ON)
-messa(messa(c, {"delay_minutes": 10}, 12), ALLE, 2880, tid="s2", trig="trig_2")
-conta("9 sguardo", "J · sveglia vicina e poi un promemoria fra 2 giorni: vale la vicina, tace", c.stop(3) is False)
-c = Chat(); c.mario(ON)
-conta("9 sguardo", "J · sveglia messa e cancellata nello stesso turno: chiede",
-      messa(c, ALLE, 300).aggiungi(CANCELLA("trig_1"), riga("risultato"), riga("claude", "x")).stop(5) is True)
-c = Chat(); c.mario(ON)
-j = messa(c, ALLE, 300).stop(3)
-c.righe.append(riga("mario", "ok", ts=ora(20), n=c.aumenta())); c.aggiungi(CANCELLA("trig_1"), riga("risultato"), riga("claude", "Tolta."))
-conta("9 sguardo", "J · sveglia cancellata nel turno dopo: chiede", j is False and c.stop(25) is True)
-c = Chat(); c.mario(ON)
-messa(c, ALLE, 300).aggiungi(CANCELLA("trig_9"), riga("risultato"), riga("claude", "x"))
-conta("9 sguardo", "J · cancellata la sveglia di un altro lavoro, la mia resta: tace", c.stop(30) is False)
+    return messa(c, k.pop("suona", 40), **k)
+
+
+CANCELLA = riga("strumento", nome="mcp__claude-code-remote__delete_trigger", inp={"trigger_id": "s1"})
+NO = "This is saved, but it won't run, because reminders can't wake a session that only the user's trusted devices can use."
+conta("9 sguardo", "J · promemoria fra mezz'ora e niente nel piano: aspetta lui, tace", con().stop(3) is False)
+conta("9 sguardo", "J · suonato: non conta più, chiede", con().stop(41) is True)
+conta("9 sguardo", "J · fra 5 ore: non è lavoro, chiede", con(suona=300).stop(3) is True)
+conta("9 sguardo", "J · nella risposta ci sono anche gli altri: vale il mio", con(suona=10, other_reminders=[{"fire_at": ora(45)}]).stop(12) is True)
+conta("9 sguardo", "J · uno vicino e poi uno fra 2 giorni: vale il vicino, tace", messa(con(), 2880, tid="s2").stop(3) is False)
+conta("9 sguardo", "J · rifiutato, come errore o come avviso (C24-zt, C24-yr): non risveglia nessuno, chiede",
+      con(err=True).stop(3) is True and con(wake_warning=NO).stop(3) is True)
+conta("9 sguardo", "J · cancellato: non conta più, chiede", con().aggiungi(CANCELLA, riga("risultato"), riga("claude", "x")).stop(5) is True)
+c = con(); j = c.stop(3)
+c.sveglia()
+conta("9 sguardo", "J · al turno dopo, aperto da un'altra notizia, vale ancora: tace", j is False and c.stop(10) is False)
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "x"))
 c.righe.append({"type": "user", "isCompactSummary": True, "message": {"role": "user", "content": "Riassunto: ferma"}})
 conta("9 sguardo", "riassunto della chat non è un messaggio di Mario: chiede", c.stop(3) is True)
@@ -605,50 +524,44 @@ c = Chat(); c.mario(ON)
 out = c.mario("a che punto sei?", 5)
 c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Sono al passo 3; continuo col 4."))
 conta(G10, "domanda di Mario col modo acceso: niente di cambiato, nessuna nota (C25), e a fine turno chiede", out == "" and c.stop(8) is True)
-conta(G10, "❓ DOMANDE normale a fine turno: niente sveglia (Mario 21/12)", caso([M(ON)], fine="✅ FATTO\nx" + C +
+conta(G10, "❓ DOMANDE normale a fine turno: si ferma (Mario 21/12)", caso([M(ON)], fine="✅ FATTO\nx" + C +
       "❓ DOMANDE\n**DOMANDA B20** · a cosa serve: scegliere il colore\n1. blu (consiglio)\n2. verde") is False)
-conta(G10, "❓ **DOMANDE** in grassetto a fine turno: niente sveglia", caso([M(ON)], fine="✅ FATTO\nx" + C +
+conta(G10, "❓ **DOMANDE** in grassetto a fine turno: si ferma", caso([M(ON)], fine="✅ FATTO\nx" + C +
       "❓ **DOMANDE**\n**B20** · colore?\n1 · blu\n2 · verde") is False)
-conta(G10, "👉 DA FARE TU a fine turno: chiede la sveglia",
+conta(G10, "👉 DA FARE TU a fine turno: chiede",
       caso([M(ON)], fine="✅ FATTO\nx" + C + "👉 DA FARE TU\nApri il link e premi Salva.") is True)
-conta(G10, "domanda nelle ultime righe: chiede la sveglia",
+conta(G10, "domanda nelle ultime righe: chiede",
       caso([M(ON)], fine="✅ FATTO\nx\nTi va bene il blu?") is True)
-conta(G10, "🛑 nuova: niente sveglia", caso([M(ON)], fine="✅ FATTO\nx" + C +
+conta(G10, "🛑 nuova: si ferma", caso([M(ON)], fine="✅ FATTO\nx" + C +
       "❓ DOMANDE\n**DOMANDA B21** 🛑 · cancello i dati veri?\n1. sì\n2. no (consiglio)") is False)
-conta(G10, "🛑 solo nel blocco «⚠️ Aspettano te» e ❓ normale: niente sveglia (Mario 21/12)",
+conta(G10, "🛑 solo nel blocco «⚠️ Aspettano te» e ❓ normale: si ferma (Mario 21/12)",
       caso([M(ON)], fine="✅ FATTO\nx" + C + "❓ DOMANDE\n**DOMANDA B22**\n1. sì\n2. no" + C + ASPETTANO) is False)
 conta(G10, "🛑 solo nel blocco «⚠️ Aspettano te», nessuna ❓: chiede",
       caso([M(ON)], fine="✅ FATTO\nx" + C + ASPETTANO) is True)
 conta(G10, "❓ solo nel blocco «⚠️ Aspettano te»: chiede",
       caso([M(ON)], fine="✅ FATTO\nx" + C + "⚠️ Aspettano te\n- 21/12 · ❓ DOMANDE B376 · Serbatoio") is True)
-conta(G10, "solo «⚙️ Motore: Fable · regole» in fondo: chiede la sveglia", caso([M(ON)], fine="✅ FATTO\nPezzo 1.\n\n⚙️ Motore: Fable · regole delicate") is True)
-conta(G10, "«🛑 Ora metti Opus»: Fable si ferma del tutto, niente sveglia (Mario 25/12)",
+conta(G10, "solo «⚙️ Motore: Fable · regole» in fondo: chiede", caso([M(ON)], fine="✅ FATTO\nPezzo 1.\n\n⚙️ Motore: Fable · regole delicate") is True)
+conta(G10, "«🛑 Ora metti Opus»: Fable si ferma del tutto, si ferma (Mario 25/12)",
       caso([M(ON)], fine="✅ FATTO\nPiano pronto.\n\n🛑 **Ora metti Opus** e scrivimi «vai».") is False)
-conta(G10, "«ora metti Opus» solo citato in una riga di lavoro: chiede la sveglia",
+conta(G10, "«ora metti Opus» solo citato in una riga di lavoro: chiede",
       caso([M(ON)], fine="✅ FATTO\nLa skill adesso dice «🛑 Ora metti Opus» in fondo.") is True)
 c = Chat(); c.mario(ON)
-c.aggiungi(riga("strumento"), riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}),
-           riga("risultato"), riga("claude", "Pezzo 1 fatto, continuo."))
+c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Pezzo 1 fatto, continuo."))
 c.stop(1); c.sveglia(lavoro=False)
 conta(G10, "giro a vuoto senza aver cercato altro prima: resta acceso, chiede", c.stop(4) is True)
-conta(G10, "… e la ripartenza dopo non dice «CHIUSO»",
-      "CHIUSO" not in run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 6))
 c = Chat(); c.mario(ON)
-c.aggiungi(riga("strumento"), riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}),
-           riga("risultato"), riga("claude", "Tutto chiuso.")).cercato(1)
+c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Tutto chiuso.")).cercato(1)
 c.stop(1); c.sveglia(lavoro=False)
 vuoto = c.stop(4) is False
 c.mario("grazie", 10); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Prego."))
 conta(G10, "giro a vuoto dopo aver cercato altro: fermo (anche dopo un «grazie» di Mario)", vuoto and c.stop(11) is False)
 conta(G10, "«ferma» col modo acceso: spento", caso([M(ON), M("ferma", 5)]) is False)
-conta(G10, "riga di contesto: dice che ❓ e 👉 restano in sospeso e la sveglia si mette lo stesso",
-      "in sospeso" in Chat().mario(ON) and "🛑" in Chat().mario(ON))
 c = Chat(); c.mario(ON); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Fatto."))
 with open(c.p, "w", encoding="utf-8") as h:
     h.write("\n".join(json.dumps(x, ensure_ascii=False) for x in c.righe) + "\n")
 motivo = run("stop", {"transcript_path": c.p, "cwd": c.cwd, "session_id": c.sid}, 3)
-conta(G10, "avviso a fine turno: 👉 resta in sospeso, e il comando per dire che non resta niente: a Mario niente parole di servizio",
-      "in sospeso" in motivo and "--cercato" in motivo and "LAVORO FINITO" not in motivo)
+conta(G10, "avviso a fine turno: il comando per dire che non resta niente, a Mario niente parole di servizio",
+      "--cercato" in motivo and "LAVORO FINITO" not in motivo)
 # 12 · piano (C16, Mario 22/12 01:42 «deve essere autonomo a capire cosa ha da fare»): parte da solo, senza un ordine
 G12 = "12 piano"
 
@@ -667,8 +580,7 @@ def col_piano(*voci, di="01AAAAAAAAAA", ordine="aggiungi il logo in alto", minut
 
 LIBERA = ("coda", "metti il logo nuovo", "p1")
 c = col_piano(LIBERA, ("coda", "cambia i colori", "")).aggiungi(riga("claude", "Pezzo finito e salvato."))
-conta(G12, "voce libera e nessun ordine: chiede la sveglia e nomina la voce", c.stop(3) and "metti il logo nuovo" in c.ultimo)
-conta(G12, "alla ripartenza dice quale voce fare", "metti il logo nuovo" in run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 5))
+conta(G12, "voce libera e nessun ordine: va avanti e nomina la voce", c.stop(3) and "metti il logo nuovo" in c.ultimo)
 c.sveglia()
 conta(G12, "finito quel pezzo riparte ancora", c.stop(8))
 c = col_piano(("aspetta", "scegli il colore", "B12")).aggiungi(riga("claude", "Fatto."))
@@ -677,10 +589,8 @@ c = col_piano(LIBERA, di="01BBBBBBBBBB").aggiungi(riga("claude", "Fatto."))
 conta(G12, "voce di un'altra chat: non la tocca", not c.stop(3))
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto.\n\n❓ DOMANDE\n1. Rosso o blu?"))
 conta(G12, "domanda con una voce libera: prima il lavoro, la domanda per ultima (Mario 22/12)", c.stop(3) and "metti il logo nuovo" in c.ultimo and "PER ULTIMA" in c.ultimo)
-c.aggiungi(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}, id="t7"), riga("claude", "Vado avanti col logo."))
-conta(G12, "… messa la sveglia, al secondo giro tace", not c.stop(4, attivo=True))
-c.sveglia()
-conta(G12, "… e al pezzo dopo riparte ancora: non è rimasto «in attesa»", c.stop(8) and "send_later" in c.ultimo)
+conta(G12, "… e al pezzo dopo va ancora avanti: non è rimasto «in attesa»",
+      c.aggiungi(riga("strumento"), riga("claude", "Fatto il logo.")).stop(4, attivo=True) and "PER ULTIMA" not in c.ultimo)
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto.\n\n❓ DOMANDE\n**DOMANDA B16** 🛑\n1 · sì\n2 · no"))
 conta(G12, "anche una decisiva 🛑 aspetta la fine del lavoro libero", c.stop(3) and "PER ULTIMA" in c.ultimo)
 c = col_piano(("aspetta", "scegli il colore", "B12")).aggiungi(riga("claude", "Fatto.\n\n❓ DOMANDE\n1. Rosso o blu?"))
@@ -696,9 +606,7 @@ conta(G12, "il giorno dopo (12 ore) torna autonomo", c.stop(60 * 13 + 2))
 c = col_piano(LIBERA).aggiungi(riga("claude", "Ho finito.")).cercato(2)
 conta(G12, "detto «non c'è altro» con una voce libera: non è vero, la nomina", c.stop(3) and "metti il logo nuovo" in c.ultimo)
 conta(G12, "… ma al secondo giro non insiste", not c.stop(3, attivo=True))
-c = col_piano(LIBERA).aggiungi(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}, id="t9"),
-                               riga("claude", "Fatto."))
-conta(G12, "voce libera con la sveglia già messa: riparte da sola, tace", not c.stop(3))
+conta(G12, "voce libera e un promemoria fra mezz'ora: non lo aspetta, va avanti", messa(col_piano(LIBERA), 40).stop(3))
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto."))
 conta(G12, "l'avviso non mette in bocca a Mario parole non sue", c.stop(3) and "Mario: «piano" not in c.ultimo and "dal piano di lavoro" in c.ultimo)
 
@@ -717,26 +625,28 @@ conta(G12, "acceso dal piano, finite le voci libere: si ferma in silenzio (il pe
 conta(G12, "… e resta fermo", not c.sveglia().stop(9))
 c = col_piano(LIBERA, ordine=ON).aggiungi(riga("claude", "Fatto."))
 c.stop(3); cambia_piano(c, FERMA_VOCE); c.sveglia()
-conta(G12, "con l'ordine di Mario invece cerca altro lavoro, come prima", c.stop(6) and "cerca altro lavoro" in c.ultimo and "send_later" in c.ultimo)
+conta(G12, "con l'ordine di Mario invece cerca altro lavoro, come prima", c.stop(6) and "cerca altro lavoro" in c.ultimo)
 c.cercato(6)
 conta(G12, "… cercato: si ferma in silenzio", not c.stop(7))
-conta(G12, "… e a una notifica resta in attesa", "IN PAUSA" in run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 8))
+conta(G12, "… e a una notifica resta in attesa", not c.sveglia().stop(8))
 c.mario("453 1", 9); c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "Segnata."))
 conta(G12, "… risposto Mario, il modo riprende e cerca di nuovo", c.stop(10) and "cerca altro lavoro" in c.ultimo)
 c.cercato(10); cambia_piano(c, LIBERA); c.stop(11); cambia_piano(c, FERMA_VOCE); c.sveglia()
 conta(G12, "… e dopo una voce nuova, fatta quella, cerca di nuovo (Mario 20/12: «dopo che ha fatto l'ultimo suo compitino»)", c.stop(14) and "cerca altro lavoro" in c.ultimo)
 c = col_piano(FERMA_VOCE, ordine=ON).aggiungi(riga("claude", "Fatto.")).cercato(2); c.stop(3)
-conta(G12, "Mario riscrive solo «b453» e nel piano non c'è niente di libero: rifà la domanda, niente sveglia", "send_later" not in SOLO.e_la_sveglia({"cwd": c.cwd, "session_id": c.sid}))
+conta(G12, "Mario riscrive solo «b453» e nel piano non c'è niente di libero: rifà la domanda e basta", SOLO.ancora_acceso({"cwd": c.cwd, "session_id": c.sid}) == "")
 # 15 · UN POSTO SOLO (C24-zj, prova di Mario in RVC del 24/12): lo Stop e chi chiede «la chat riparte?» danno la stessa risposta, dai fatti e non dalle
-# parole del messaggio. Prima ognuno aveva i suoi criteri: domande intere e «metti la sveglia» insieme, poi un secondo messaggio finale.
+# parole del messaggio. Prima ognuno aveva i suoi criteri: domande intere e «riparti» insieme, poi un secondo messaggio finale.
 G15 = "15 un posto"
 RIPROPOSTA = "Fatto.\n\n❓ DOMANDE\n**DOMANDA B453 · 🔁 te la ripropongo**\n1 · sì\n2 · no"
 CONTO, CHIEDE = "Fatto.\n\n📮 Domande aperte: 1 · nel messaggio delle 12:19: B453", "Fatto.\n\n❓ DOMANDE\n**DOMANDA B2**\n1 · sì\n2 · no"
 FA = "aggiungi il logo in alto"
 AG = [dict(riga("strumento", nome="Agent", id="ag1", inp={"prompt": "x", "run_in_background": True}), timestamp=ora(1))]
 CMD = [dict(riga("strumento", id="cm1", inp={"command": "x", "run_in_background": True}), timestamp=ora(1))]
-DUE_GIORNI = [dict(riga("strumento", nome="mcp__claude-code-remote__send_later", id="s2", inp={"delay_minutes": 2880}), timestamp=ora(1))]
-UN_MINUTO = [dict(riga("strumento", nome="mcp__claude-code-remote__send_later", id="s2", inp={"delay_minutes": 1}), timestamp=ora(2))]
+DUE_GIORNI = [dict(riga("strumento", nome="mcp__claude-code-remote__send_later", id="s2", inp={"delay_minutes": 2880}), timestamp=ora(1)),
+              dict(RISULTATO("s2", json.dumps({"fire_at": ora(2880)})), timestamp=ora(1))]
+MEZZORA = [dict(riga("strumento", nome="mcp__claude-code-remote__send_later", id="s2"), timestamp=ora(1)),
+           dict(RISULTATO("s2", json.dumps({"fire_at": ora(31)})), timestamp=ora(1))]
 
 
 def risposte(voce, ordine, righe, fine, cercato=False, prima=None, **extra):
@@ -751,7 +661,7 @@ def risposte(voce, ordine, righe, fine, cercato=False, prima=None, **extra):
         c.cercato(2)
     uno = c.riparte(3, **extra)
     fermato = c.stop(3, extra=extra)
-    return uno, ("cerca" if "cerca altro lavoro" in c.ultimo else "tetto" if "al tetto" in c.ultimo else "sveglia" if "manca la sveglia" in c.ultimo else "?") if fermato else "", c.riparte(3, **extra)
+    return uno, ("cerca" if "cerca altro lavoro" in c.ultimo else "tetto" if "al tetto" in c.ultimo else "continua" if "stesso turno" in c.ultimo else "?") if fermato else "", c.riparte(3, **extra)
 
 
 for nome, voce, ordine, righe, fine, riparte, chiede in (
@@ -759,10 +669,11 @@ for nome, voce, ordine, righe, fine, riparte, chiede in (
         ("niente di libero, solo «📮 Domande aperte: 1» (messaggio B)", FERMA_VOCE, ON, [], CONTO, False, "cerca"),
         ("niente di libero, domanda nuova (messaggio C)", FERMA_VOCE, ON, [], CHIEDE, False, ""),
         ("niente di libero, nessuna domanda", FERMA_VOCE, ON, [], "Fatto.", False, "cerca"),
-        ("una voce libera", LIBERA, ON, [], "Fatto.", True, "sveglia"),
-        ("una voce libera e una domanda nuova", LIBERA, ON, [], CHIEDE, True, "sveglia"),
-        ("una voce libera, nessun ordine: il piano accende da solo", LIBERA, FA, [], "Fatto.", True, "sveglia"),
-        ("una voce libera e la sveglia messa", LIBERA, ON, UN_MINUTO, "Fatto.", True, ""),
+        ("una voce libera", LIBERA, ON, [], "Fatto.", True, "continua"),
+        ("una voce libera e una domanda nuova", LIBERA, ON, [], CHIEDE, True, "continua"),
+        ("una voce libera, nessun ordine: il piano accende da solo", LIBERA, FA, [], "Fatto.", True, "continua"),
+        ("una voce libera e un promemoria fra mezz'ora", LIBERA, ON, MEZZORA, "Fatto.", True, "continua"),
+        ("niente di libero e un promemoria fra mezz'ora", FERMA_VOCE, ON, MEZZORA, "Fatto.", True, ""),
         ("nessun ordine, niente di libero", FERMA_VOCE, FA, [], RIPROPOSTA, False, ""),
         ("aiutante al lavoro, nessun ordine", FERMA_VOCE, FA, AG, "Lanciato.", True, ""),
         ("aiutante al lavoro, voce libera e domanda nuova", LIBERA, ON, AG, CHIEDE, True, ""),
@@ -771,7 +682,7 @@ for nome, voce, ordine, righe, fine, riparte, chiede in (
         ("un comando in sottofondo e una voce libera", LIBERA, ON, CMD, "Aspetto le prove.", True, ""),
         ("promemoria fra 2 giorni, nessun ordine", FERMA_VOCE, FA, DUE_GIORNI, "Fatto.", False, ""),
         ("«ferma» con una voce libera", LIBERA, "ferma", [], "Fermo.", False, ""),
-        ("progetto senza piano, domanda riproposta (B380: va avanti)", None, ON, [], RIPROPOSTA, True, "sveglia"),
+        ("progetto senza piano, domanda riproposta (B380: va avanti)", None, ON, [], RIPROPOSTA, True, "continua"),
         ("progetto senza piano, domanda nuova", None, ON, [], CHIEDE, False, "")):
     avuto = risposte(voce, ordine, righe, fine)
     conta(G15, f"{nome}: {'riparte' if riparte else 'ferma'}, lo Stop {'chiede ' + chiede if chiede else 'tace'} (avuto {avuto})", avuto == (riparte, chiede, riparte))
@@ -784,7 +695,7 @@ for nome, fine in (("A e D", RIPROPOSTA), ("B", CONTO), ("senza domande", "Fatto
 def al_tetto(c):
     c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "x")); c.stop(1)
     f = os.path.join(c.cwd, ".git", "da-solo", c.sid + ".json")
-    json.dump(dict(json.load(open(f)), giri=MAX_GIRI - 1), open(f, "w"))
+    json.dump(dict(json.load(open(f)), giri=MAX_GIRI), open(f, "w"))
     c.aggiungi(riga("sveglia", n=c.aumenta()), riga("strumento"), riga("risultato"))
 
 
@@ -795,9 +706,9 @@ for parole, vale in (("grazie", True), ("quante righe ha il file?", True), ("ok,
 c = col_piano(FERMA_VOCE, ordine=ON).aggiungi(riga("strumento"), riga("coda", "aggiungi il logo", ts=ora(4)), riga("risultato"), riga("claude", "Fatto.")).cercato(6)
 conta(G15, "messaggio di Mario arrivato a metà turno e poi cercato: la ricerca è venuta dopo, vale", c.stop(7) is False)
 avuto = risposte(LIBERA, ON, [], "Fatto.", prima=al_tetto)
-conta(G15, f"ultima ripartenza: è ferma per tutti, la domanda non si nasconde in «quando mi fermo» (avuto {avuto})", avuto == (False, "tetto", False))
+conta(G15, f"al tetto dei richiami: è ferma per tutti, la domanda non si nasconde in «quando mi fermo» (avuto {avuto})", avuto == (False, "tetto", False))
 c = col_piano(LIBERA, ordine=ON).aggiungi(riga("claude", "Fatto."))
-conta(G15, "secondo giro dello Stop, sveglia chiesta e non messa: la chat è ferma davvero", c.stop(3) and c.riparte(3, stop_hook_active=True) is False)
+conta(G15, "secondo giro dello Stop senza nessuno strumento in mezzo: la chat è ferma davvero", c.stop(3) and c.riparte(3, stop_hook_active=True) is False)
 c = col_piano(LIBERA, ordine=ON).aggiungi(riga("claude", "Fatto."))
 c.righe = [dict({"timestamp": ora(1)}, **x) for x in c.righe]
 c.p = os.path.join(c.cwd, "S1.jsonl")
@@ -807,26 +718,20 @@ conta(G15, "nessuna parola di servizio chiesta nel messaggio per Mario", "LAVORO
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto."))
 c.stop(3); shutil.rmtree(os.path.join(c.cwd, "docs")); c.sveglia()
 conta(G12, "piano illeggibile: non dice «finito»", "restano solo" not in (c.stop(6) and c.ultimo or ""))
-RIP = lambda c, m: run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, m)
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto."))
-c.stop(3)
-u = RIP(c, 5)
-conta(G12, "Mario 29/12 «anche se vedi che stanno per finire i limiti vai avanti»: riparte dal piano senza guardare il limite", "ripartenza 1 di" in u and "limit" not in u)
+conta(G12, "Mario 29/12 «anche se vedi che stanno per finire i limiti vai avanti»: va avanti senza guardare il limite", c.stop(3) and "limit" not in c.ultimo)
 c = col_piano(LIBERA, ordine=ON).aggiungi(riga("claude", "Fatto."))
 conta(G12, "con «continua da solo» dice anche la voce", c.stop(3) and "metti il logo nuovo" in c.ultimo)
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto."))
 conta(G12, "12 ore dopo l'ultimo messaggio di Mario si ferma e lo dice, una volta", c.stop(3) and c.sveglia().stop(60 * 12 + 5) and "al tetto" in c.ultimo
       and not c.sveglia().stop(60 * 12 + 9))
-# 16 · chat dove la piattaforma rifiuta la sveglia (C30, Mario 27/12 18:52 «perché ti sei fermato.?»): nove lavori in coda, turno chiuso con
-# «scrivi vai avanti»; il programma rispondeva «ferma» e taceva. Adesso, finché c'è una voce libera, la chat continua nello stesso turno.
-G16 = "16 no sveglia"
-NEGATA = [dict(riga("strumento", nome="mcp__claude-code-remote__send_later", inp={"delay_minutes": 1}, id="s1"), timestamp=ora(2)),
-          dict(RISULTATO("s1", MAI), timestamp=ora(2))]
+# 16 · STESSO TURNO (C30, Mario 27/12 18:52 «perché ti sei fermato.?»; dal 02/01 per tutte le chat): finché c'è una voce libera non si chiude
+G16 = "16 stesso turno"
 ALTRA = ("coda", "cambia i colori", "")
 
 
 def senza(*voci, ordine=ON, fine="Fatto."):
-    return col_piano(*voci, ordine=ordine).aggiungi(*NEGATA, riga("claude", fine))
+    return col_piano(*voci, ordine=ordine).aggiungi(riga("claude", fine))
 
 
 def ancora(c, minuto, testo="Altro pezzo."):
@@ -837,36 +742,30 @@ def ancora(c, minuto, testo="Altro pezzo."):
 for ordine, nome in ((ON, "ordine di Mario"), (FA, "acceso dal piano")):
     c = senza(LIBERA, ALTRA, ordine=ordine)
     prima = c.riparte(3)
-    conta(G16, f"{nome}, una voce libera: non chiude, nomina la voce e non chiede la sveglia", c.stop(3) and "metti il logo nuovo" in c.ultimo and "stesso turno" in c.ultimo and "delay_minutes" not in c.ultimo)
+    conta(G16, f"{nome}, una voce libera: non chiude, nomina la voce", c.stop(3) and "metti il logo nuovo" in c.ultimo and "stesso turno" in c.ultimo and "send_later" not in c.ultimo)
     conta(G16, f"{nome}: chi chiede «riparte?» prima e dopo lo Stop riceve la stessa risposta", prima is True and c.riparte(3) is True)
-    conta(G16, f"{nome}: rifermata senza un passo avanti, chiude davvero (mai un giro a vuoto)", not ancora(c, 4) and c.riparte(4, stop_hook_active=True) is False)
+    conta(G16, f"{nome}: ancora al lavoro sulla stessa voce, continua", ancora(c, 4) and "metti il logo nuovo" in c.ultimo)
+    c.aggiungi(riga("claude", "Ok."))
+    conta(G16, f"{nome}: rifermata senza usare uno strumento, chiude davvero (mai un giro a vuoto)", not c.stop(5, attivo=True) and c.riparte(5, stop_hook_active=True) is False)
     cambia_piano(c, ALTRA)
     conta(G16, f"{nome}: fatta quella voce, continua con la seconda", ancora(c, 6) and "cambia i colori" in c.ultimo)
     conta(G16, f"{nome}: … e lo dicono anche gli altri controlli dello stesso Stop", c.riparte(6, stop_hook_active=True) is True)
     cambia_piano(c, FERMA_VOCE)
     fermata = ancora(c, 8)
-    conta(G16, f"{nome}: finite le voci libere {'cerca altro lavoro' if ordine == ON else 'si ferma in silenzio'}", not fermata)
-c = col_piano(LIBERA, ordine=ON)
-shutil.rmtree(os.path.join(c.cwd, ".git"))
-G = lambda *a: subprocess.run(["git", "-C", c.cwd, "-c", "user.name=x", "-c", "user.email=x@x", *a], capture_output=True, text=True)
-G("init", "-q"); G("commit", "-q", "--allow-empty", "-m", "uno")
-c.mario(ON, 1)
-c.aggiungi(riga("strumento"), riga("risultato"), *NEGATA, riga("claude", "Fatto."))
-uno, due = c.stop(3), ancora(c, 4)
-G("commit", "-q", "--allow-empty", "-m", "due")
-conta(G16, "lavoro lungo sulla stessa voce: con un commit nuovo continua, senza no", uno and not due and ancora(c, 5) and not ancora(c, 6))
+    conta(G16, f"{nome}: finite le voci libere {'cerca altro lavoro' if ordine == ON else 'si ferma in silenzio'}", fermata is (ordine == ON) and (not fermata or "cerca altro lavoro" in c.ultimo))
+    conta(G16, f"{nome}: … una volta sola", not ancora(c, 9, "Cercato, niente."))
 c = senza(LIBERA, fine=CHIEDE)
 conta(G16, "domanda nuova e voce libera: prima il lavoro, la domanda per ultima", c.stop(3) and "PER ULTIMA" in c.ultimo and "metti il logo nuovo" in c.ultimo)
 c = senza(LIBERA, ordine="ferma")
 conta(G16, "«ferma»: sta fermo anche con lavoro libero", not c.stop(3))
-c = col_piano(LIBERA, ordine=ON).aggiungi(*NEGATA, *CMD, riga("claude", "Aspetto le prove."))
+c = col_piano(LIBERA, ordine=ON).aggiungi(*CMD, riga("claude", "Aspetto le prove."))
 conta(G16, "un comando in sottofondo: lo sveglia lui, tace", not c.stop(3) and c.riparte(3) is True)
 c = senza(FERMA_VOCE)
 conta(G16, "niente di libero, ordine di Mario: cerca altro lavoro, come nelle altre chat", c.stop(3) and "cerca altro lavoro" in c.ultimo)
 c = senza(LIBERA)
 f16 = os.path.join(c.cwd, ".git", "da-solo", c.sid + ".json")
 c.stop(3)
-conta(G16, "ogni ripartenza conta: il tetto delle ripartenze vale anche qui", json.load(open(f16)).get("giri") == 1)
+conta(G16, "ogni richiamo conta per il tetto", json.load(open(f16)).get("giri") == 1)
 json.dump(dict(json.load(open(f16)), giri=MAX_GIRI), open(f16, "w"))
 conta(G16, "al tetto si ferma e lo dice, una volta (20/12: mai in silenzio)", ancora(c, 4) and "al tetto" in c.ultimo and not ancora(c, 5))
 OPUS = "✅ FATTO\nPiano pronto.\n\n🛑 **Ora metti Opus** e scrivimi «via»."
@@ -874,7 +773,7 @@ c, d = col_piano(LIBERA, ordine=ON).aggiungi(riga("claude", OPUS)), senza(LIBERA
 conta(G16, "«🛑 Ora metti Opus» con lavoro libero nel piano: Fable si ferma del tutto (Mario 25/12), quel lavoro tocca a Opus",
       not c.stop(3) and not d.stop(3) and c.riparte(3) is False and d.riparte(3) is False)
 nota = detto_a(senza(LIBERA), "e il titolo?", 20)
-conta(G16, "la nota non fa più chiedere a Mario «vai avanti»", "scrivi «vai avanti»" not in SOLO.SENZA_SVEGLIA and "scrivi «vai avanti»" not in nota)
+conta(G16, "la nota non fa più chiedere a Mario «vai avanti»", "scrivi «vai avanti»" not in nota)
 
 # 8 · errori: silenzio
 r = subprocess.run([sys.executable, "-I", HOOK, "stop"], input="non json", capture_output=True, text=True)
@@ -886,15 +785,9 @@ conta("8 errori", "registro assente: uscita 0 e silenzio", r.returncode == 0 and
 # C14, scritta sbagliata (22/12): in pausa per una domanda diceva «CHIUSO (FERMA)», motivo preso da un «ferma» vecchio.
 c = Chat(); c.mario("ferma"); c.mario(ON)
 c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", "❓ DOMANDE\n**DOMANDA B2**\n1 sì\n2 no")); c.stop(2)
-detto = run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 4)
-conta(G10, "in pausa per una domanda: «IN PAUSA», mai «CHIUSO» né «FERMA»",
-      "IN PAUSA" in detto and "CHIUSO" not in detto and "FERMA" not in detto and "niente sveglia" in detto)
+conta(G10, "in pausa per una domanda, a un avviso: tace", detto_a(c, NOTIFICA, 4) == "")
 c = Chat(); c.mario("ferma"); c.mario(ON)
-detto = run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 60 * 24)
-conta(G10, "scaduto dopo un «ferma» vecchio: il motivo è la scadenza", "CHIUSO (tetto o scadenza)" in detto)
-c = Chat(); c.mario(ON); c.mario("ferma")
-conta(G10, "«ferma» vero: resta «CHIUSO (FERMA)»",
-      "CHIUSO (FERMA)" in run("prompt", {"prompt": NOTIFICA, "cwd": c.cwd, "session_id": c.sid}, 4))
+conta(G10, "scaduto dopo un «ferma» vecchio: il motivo è la scadenza", "spento (tetto o scadenza)" in detto_a(c, NOTIFICA, 60 * 24))
 
 # 13 · contenitore nuovo (giro del kit, 23/12): la memoria in .git/da-solo non c'è più, il registro della chat sì. Prima il modo era
 # spento e nessuno lo diceva; adesso si rifà dal registro.
@@ -902,14 +795,15 @@ G13 = "13 rinato"
 
 
 def rinasce(c, sid="S1", file_di=None):
-    """Lo stesso registro in un contenitore nuovo, senza la memoria. → (cosa dice alla sveglia, lo Stop dopo)."""
+    """Lo stesso registro in un contenitore nuovo, senza la memoria. → (cosa dice al primo avviso, la fine di quel turno rimanda al lavoro?, chat)."""
     nuova = Chat(sid)
     if os.path.isdir(os.path.join(c.cwd, "docs")):
         shutil.copytree(os.path.join(c.cwd, "docs"), os.path.join(nuova.cwd, "docs"))
-    nuova.p, nuova.righe = os.path.join(nuova.cwd, f"{file_di or sid}.jsonl"), list(c.righe)
+    nuova.p, nuova.righe = os.path.join(nuova.cwd, f"{file_di or sid}.jsonl"), [dict({"timestamp": ora(1)}, **x) for x in c.righe]
     with open(nuova.p, "w", encoding="utf-8") as h:
-        h.write("\n".join(json.dumps(dict({"timestamp": ora(1)}, **x), ensure_ascii=False) for x in nuova.righe) + "\n")
-    return nuova, run("prompt", {"prompt": NOTIFICA, "cwd": nuova.cwd, "session_id": sid, "transcript_path": nuova.p}, 5)
+        h.write("\n".join(json.dumps(x, ensure_ascii=False) for x in nuova.righe) + "\n")
+    nota = detto_a(nuova, NOTIFICA, 5, transcript_path=nuova.p)
+    return nota, nuova.sveglia().stop(8), nuova
 
 
 def lavorato(*messaggi, fine="Pezzo finito e salvato."):
@@ -919,17 +813,16 @@ def lavorato(*messaggi, fine="Pezzo finito e salvato."):
     return c.aggiungi(riga("strumento"), riga("risultato"), riga("claude", fine))
 
 
-c, detto = rinasce(lavorato(ON).sveglia())
-conta(G13, "l'ordine torna, e il conto delle ripartenze pure", "ripartenza 2 di" in detto and "acceso fino alle" in detto)
-conta(G13, "e il fine turno chiede la sveglia", c.sveglia().stop(8))
-conta(G13, "«ferma» resta ferma", "CHIUSO (FERMA)" in rinasce(lavorato(ON, "ferma"))[1])
+nota, avanti, _ = rinasce(lavorato(ON).sveglia())
+conta(G13, "l'ordine torna, e il fine turno rimanda al lavoro", "acceso fino alle" in nota and avanti)
 CHIESTA = "❓ DOMANDE\n**DOMANDA B2**\n1 sì\n2 no"
-conta(G13, "una domanda aperta resta aperta", "IN PAUSA" in rinasce(lavorato(ON, fine=CHIESTA))[1])
-conta(G13, "anche se la sveglia è già nel registro", "IN PAUSA" in rinasce(lavorato(ON, fine=CHIESTA).aggiungi(riga("sveglia", n=9)))[1])
-conta(G13, "senza ordine riparte dal piano", "metti il logo nuovo" in rinasce(col_piano(LIBERA).aggiungi(riga("claude", "Fatto.")))[1])
-conta(G13, "il registro di un'altra chat non conta", rinasce(lavorato(ON), sid="S2", file_di="S1")[1] == "")
-c = lavorato()
-conta(G13, "chat senza messaggi di Mario: silenzio", rinasce(c)[1] == "")
+for nome, prima in (("«ferma» resta ferma", lavorato(ON, "ferma")), ("una domanda aperta resta aperta", lavorato(ON, fine=CHIESTA)),
+                    ("anche se un avviso è già nel registro", lavorato(ON, fine=CHIESTA).aggiungi(riga("sveglia", n=9))),
+                    ("chat senza messaggi di Mario: silenzio", lavorato())):
+    conta(G13, nome, rinasce(prima)[:2] == ("", False))
+_, avanti, c = rinasce(col_piano(LIBERA).aggiungi(riga("claude", "Fatto.")))
+conta(G13, "senza ordine riparte dal piano", avanti and "metti il logo nuovo" in c.ultimo)
+conta(G13, "il registro di un'altra chat non conta", rinasce(lavorato(ON), sid="S2", file_di="S1")[0] == "")
 c = col_piano(LIBERA).aggiungi(riga("claude", "Fatto.")); c.stop(3)
 r = [detto_a(c, "e il titolo?", 30), detto_a(c, "metti il blu", 60)]
 conta(G14, "acceso dal piano: l'ora scorre a ogni messaggio di Mario, non l'ha spostata lui: la nota lo dice una volta, poi tace",

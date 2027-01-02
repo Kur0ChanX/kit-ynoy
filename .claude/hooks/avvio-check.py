@@ -849,7 +849,7 @@ def controlla_scorta(mia=""):
     vecchie = 0
     da_guardare = []
     # C450 (kit 35.4, proposta 8): se questa sessione è scritta in docs/CHI-FA-COSA.md, si guardano solo le scorte della
-    # sua catena (le altre non si uniscono comunque, E97): una riga le conta; le elenca il «📊 Quadro» del mattino.
+    # sua catena (le altre non si uniscono comunque, E97): una riga le conta.
     catena = catena_di(CWD or os.getcwd(), mia)
     mie = set(catena["ids"]) | {mia} if catena else None
     altre_catene = 0  # C450: scorte di altre catene (nome diverso da «altre» di C455, che è l'elenco delle altre sessioni)
@@ -933,7 +933,7 @@ def controlla_scorta(mia=""):
         avvisi.insert(0, chiusa)
     if altre_catene:
         avvisi.append(f"Scorte di altre catene non guardate: {altre_catene} (la tua catena «{catena['nome']}» è in docs/CHI-FA-COSA.md; "
-                      "non si uniscono, E97; le elenca il «📊 Quadro» del mattino).")
+                      "non si uniscono, E97).")
     if vecchie:
         avvisi.append(f"Scorte di sessioni ferme da più di {SCORTE_GIORNI} giorni non guardate: {vecchie} (le guarda il giro notturno «Pulisci le scorte»).")
     # C469 L5 (kit 38.31): niente pulizia delle scorte all'avvio (dal contenitore GitHub la rifiuta): la fa ogni notte «Pulisci le scorte».
@@ -1133,12 +1133,11 @@ def riga_difetti(proc, tetto=25):
             "docs/DA-FARE.md, commit, poi `consegnati <id>` (C505).")
 
 
-def scrematura(riavvio=False):
+def scrematura():
     # C544 (Mario 26/11: «se siamo andati avanti col progetto e quella domanda non è più valida, non farmela … però devi
     # valutare bene»): una volta a settimana la chat principale rivaluta tutte le righe di «## 0. Aspetta Mario» (skill
     # `domande` «Domande scadute»). La data dell'ultima sta in un file suo (E540): docs/misure/scrematura-domande.txt.
-    if riavvio:
-        return ""
+    # Anche al riavvio: la chat resta la stessa per settimane e un avvio «vero» non arriva mai (ferma dal 12/12 al 02/01, C25).
     try:
         with open(os.path.join(CWD or ".", "docs", "DA-FARE.md"), encoding="utf-8") as f:
             testo = f.read()
@@ -1192,7 +1191,6 @@ NELLA_PAGINA = re.compile(r"📮\s*([A-Z]{1,2}\d+)\b")
 # di tua priorità per l'app»): «❗» fra i segni della riga (« · ❗ · ») = importante per l'app, scritto dalla chat; senza
 # = normale. Ordine: 🛑, poi ❗, poi le altre; a parità la più vecchia. Il titolo (titolo-giallo.py) non lo guarda.
 IMPORTANTE = re.compile(r"(?:^|·)\s*❗\ufe0f?\s*(?=·|$)")
-RIPETUTA = "aspettano-ripetuta.json"  # in .git/: il giorno dell'ultimo «📣 Da ripetere oggi» (mai nel progetto)
 
 
 def oggi_italiano():
@@ -1219,35 +1217,6 @@ def giorno_scritto(testo, oggi):
         if quando <= oggi:
             return quando
     return None
-
-
-def da_ripetere(voci):
-    """F38: la prima volta in un giorno nuovo → «📣 Da ripetere oggi a Mario …» con la riga non di oggi più importante
-    (🛑, poi ❗, poi la più vecchia; di qualunque catena), e il giorno segnato in .git/; poi '' fino a domani. Senza .git/
-    o senza righe arretrate: '' e niente segnato. Il testo non lo giudica: «se vale ancora» lo controlla la chat."""
-    cartella = os.path.join(CWD or ".", ".git")
-    if not os.path.isdir(cartella):
-        return ""
-    giorno = oggi_italiano()
-    try:
-        with open(os.path.join(cartella, RIPETUTA), encoding="utf-8") as f:
-            if json.load(f).get("giorno") == giorno.isoformat():
-                return ""
-    except (OSError, ValueError, AttributeError):
-        pass
-    vecchie = [v for v in voci if v[0][2] not in (giorno, datetime.date.max)]
-    if not vecchie:
-        return ""
-    chiave, nome, numero, titolo, _ = min(vecchie, key=lambda v: v[0][1:])
-    peso = {0: ", decisiva", 1: ", importante"}.get(chiave[1], "")
-    riga = (f"📣 Da ripetere oggi a Mario (se vale ancora: intera): {' '.join(x for x in (nome, numero) if x)} · "
-            f"{titolo.replace('🛑', '').strip()} (dal {chiave[2]:%d/%m}{peso})")
-    try:
-        with open(os.path.join(cartella, RIPETUTA), "w", encoding="utf-8") as f:
-            json.dump({"giorno": giorno.isoformat(), "riga": riga}, f, ensure_ascii=False)
-    except OSError:
-        return ""  # senza il segno si ripeterebbe a ogni messaggio: meglio niente
-    return riga
 
 
 PAGELLA = "pagella-settimana.json"  # in .git/: la settimana ISO dell'ultimo «📊 Pagella» (C19 T5 P2; mai nel progetto)
@@ -1295,15 +1264,6 @@ def freno():
         return ""
     return (f"🧹 FRENO DEL KIT (due settimane di «caos» di fila, pagella del {dal:%d/%m}): fino al {dal + datetime.timedelta(days=6):%d/%m} nel kit solo "
             "togliere, unire e correggere guasti; niente controlli, regole o funzioni nuove. È un avviso: se Mario chiede altro, vince lui.")
-
-
-def ripeti_avvio():
-    """F38: all'avvio la stessa riga di `--aspettano` (stesso segno del giorno), col rimando a «Domande scadute»."""
-    prima = aspettano_te("", 3).split("\n", 1)[0]
-    if not prima.startswith("📣"):
-        return ""
-    return (prima + ". Prima controlla che valga ancora (skill `domande` «Domande scadute»): vale → rifalla in chat, intera, "
-            "con la scelta «non serve più»; superata → toglila. Oggi non torna più.")
 
 
 def segni_conflitto():
@@ -1454,11 +1414,10 @@ def aspettano_te(catena="", quante=3):
         peso = 0 if "🛑" in r else 1 if IMPORTANTE.search(r) else 2  # F38: 🛑, poi ❗, poi le altre
         voci.append(((mia, peso, quando, i), nome, numero, titolo, "🛑" in r))
     voci.sort(key=lambda v: v[0])
-    ripeti = da_ripetere(voci)
     # Kit 69 (Mario 02/12, «fai un follow up… sennò rimane nel dimenticatoio»): le cose aperte della MIA catena le ho
     # chieste io e non si nascondono mai dietro «poi altre N»: tutte le mie, poi le altre fino a `quante` righe in tutto.
     quante = max(quante, sum(1 for v in voci if v[0][0] == 0))
-    fuori = ([ripeti] if ripeti else []) + [f"⚠️ Aspettano te: {len(voci)}"]
+    fuori = [f"⚠️ Aspettano te: {len(voci)}"]
     for chiave, nome, numero, titolo, stop in voci[:quante]:
         segno = "🛑 " if stop else "❗ " if chiave[1] == 1 else ""
         fuori.append("- " + segno + voce_coi_link(nome, numero, titolo))
@@ -1619,7 +1578,7 @@ if __name__ == "__main__":
         segno = ""
     riavvio = False
     avvisi, tempi = [], []
-    passi = ["ramo", "scorte", "altri rami", "chat nuova", "Aspetta Mario", "da ripetere", "scrematura", "promesse",
+    passi = ["ramo", "scorte", "altri rami", "chat nuova", "Aspetta Mario", "scrematura", "promesse",
              "piano di lavoro", "risposte dell'Atlante", "pagella", "difetti dei giri"]  # lo stesso ordine delle fasi qui sotto
     difetti = avvia_difetti()  # C505: in sottofondo, letto alla fine
 
@@ -1680,8 +1639,8 @@ if __name__ == "__main__":
                           ".claude/hooks/avvio-check.py --aspettano <tua catena> e python3 -I .claude/hooks/promesse.py "
                           "--aperte.")
         else:
-            avvisi += [fase("Aspetta Mario", aspetta_mario, riavvio), fase("da ripetere", ripeti_avvio),
-                       fase("scrematura", scrematura, riavvio),
+            avvisi += [fase("Aspetta Mario", aspetta_mario, riavvio),
+                       fase("scrematura", scrematura),
                        fase("promesse", promesse_aperte, riavvio),
                        fase("piano di lavoro", piano_di_lavoro, mia, riavvio),
                        fase("risposte dell'Atlante", risposte_atlante)]

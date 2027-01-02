@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 # C9 (giudizio tecnico, 14/12): con `core.quotepath=off` git scrive i nomi dei file così come sono; un nome non UTF-8
 # (zip di Windows, vecchi sistemi) con `text=True` faceva `UnicodeDecodeError` e l'hook taceva.
-# Prova: (1) ogni chiamata git con quotepath=off negli hook e in tools/ decodifica in modo sicuro (errors=...),
-# provata davvero con le sue opzioni su un repo finto con un nome non UTF-8; (2) file-nuovi.py, dal vivo sullo
-# stesso repo finto, vede ancora il file nuovo normale.
+# Prova: ogni chiamata git con quotepath=off negli hook e in tools/ decodifica in modo sicuro (errors=...),
+# provata davvero con le sue opzioni su un repo finto con un nome non UTF-8.
 # Uso: python3 -I tools/test-quotepath.py
 import ast, json, os, subprocess, sys, tempfile
 
@@ -106,14 +105,6 @@ with tempfile.TemporaryDirectory() as base:
             controlla("NUOVO.md" in r.stdout, f"{rel}:{riga} legge lo stato con errors={err}")
         except UnicodeDecodeError:
             controlla(False, f"{rel}:{riga} si rompe ancora con errors={err}")
-
-    # (2) dal vivo: file-nuovi.py con `git add` vede ancora docs/NUOVO.md accanto al nome non UTF-8
-    hook = os.path.join(RADICE, ".claude", "hooks", "file-nuovi.py")
-    r = subprocess.run([sys.executable, "-I", hook], capture_output=True, text=True, cwd=prog,
-                       env=dict(os.environ, CLAUDE_PROJECT_DIR=prog),
-                       input=json.dumps({"tool_name": "Bash", "tool_input": {"command": "git add -A"}}))
-    controlla(r.returncode == 0, "file-nuovi esce con 0")
-    controlla("docs/NUOVO.md" in r.stdout, "file-nuovi dal vivo vede docs/NUOVO.md accanto al nome non UTF-8")
 
 for e in errori:
     print("FALLITA:", e)

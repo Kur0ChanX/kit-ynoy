@@ -322,62 +322,35 @@ controlla(c == 0 and not err, "blocco «⚠️ Aspettano te» con le righe «- �
 c, err = stop_media(BLOCCO + "\n\nPoi: colori del logo (Scorte 71) da rifare.", [("mario", "[AVVIO]")])
 controlla(c == 2 and "archivio/c1/logo.png" in err, "il blocco finisce alla riga vuota: la catena nominata DOPO chiede ancora la foto", f"{c} {err}")
 
-# kit 37.2 (da un altro progetto, Mario «regola per tutti i progetti»): «👉 DA FARE TU» parte da «A cosa serve»
-SENZA = "✅ FATTO\n- ok\n───\n👉 DA FARE TU\n1. Apri la pagina https://esempio.test/\n2. Tocca Salva\n───\n⚠️ ATTENZIONE\n- niente"
-CON = SENZA.replace("👉 DA FARE TU\n", "👉 DA FARE TU\nA cosa serve: così l'app vede la chiave.\n")
-c, err = stop(SENZA)
-controlla(c == 2 and "A cosa serve" in err, "«👉 DA FARE TU» senza «A cosa serve»: blocca una volta", f"{c} {err}")
-c, err = stop(SENZA, attivo=True)
-controlla(c == 0 and not err, "«👉 DA FARE TU» al secondo giro: passa", f"{c} {err}")
-c, err = stop(CON)
-controlla(c == 0 and not err, "«👉 DA FARE TU» con «A cosa serve»: passa", f"{c} {err}")
-c, err = stop("✅ FATTO\n- ok\n───\n👉 DA FARE TU\n🔁 Te la ripropongo · B15 · incollare le Preferenze")
-controlla(c == 0 and not err, "C16 t4: cosa riproposta («🔁») senza «A cosa serve»: passa (detto quando è nata)", f"{c} {err}")
-c, err = stop("✅ FATTO\n- ok\n───\n👉 DA FARE TU\n1. passo\n───\nA cosa serve: in un altro blocco")
-controlla(c == 2, "«A cosa serve» fuori dal blocco non conta", f"{c} {err}")
+# 02/01/2027 (Mario: «ogni caso a sé … una soluzione, non una pezza»): la forma si guarda prima del messaggio; allo Stop vero niente avvisi.
+# Lo scopo detto con altre parole e un posto senza link non si giudicano con una formula (4 note su 5 a vuoto)
+def stop_senza_forma(messaggio):
+    del os.environ["FORMA_FERMA"]
+    try:
+        c, err = stop(messaggio)
+    finally:
+        os.environ["FORMA_FERMA"] = "1"
+    nota = os.path.join(GITDIR, "note-turno.json")
+    detto = open(nota, encoding="utf-8").read() if os.path.exists(nota) else ""
+    for f in (nota, os.path.join(GITDIR, "domande-lette.json")):
+        if os.path.exists(f):
+            os.remove(f)
+    return c, err + detto
+
+
+for messaggio, nome in ((BUONA.replace("📌 Di cosa parliamo: la striscia", "La striscia"), "domanda senza la riga 📌"),
+                        ("✅ FATTO\n- ok\n───\n👉 DA FARE TU\nServe a sapere se il kit funziona su Windows.\n1. Portami qui le 5 righe.", "scopo detto con altre parole"),
+                        ("✅ FATTO\n- ok\n───\n👉 DA FARE TU\nA cosa serve: togliere la chiave.\n1. Stessa pagina: apri «Solo PR su main».", "posto senza link")):
+    c, err = stop_senza_forma(messaggio)
+    controlla(c == 0 and not err, f"allo Stop vero nessun avviso di forma: {nome}", f"{c} {err}")
+c, err = stop_senza_forma("✅ FATTO\n- ⏭ vado col 1 (consiglio) finché non dici altro.")
+controlla("Scelta al posto di Mario" in err, "… ma una scelta al posto di Mario si dice ancora", f"{c} {err}")
 
 # Blocco falso (Risparmio 25, dati veri del 12/11 14:38): il promemoria di una domanda già fatta non è una domanda nuova
 passa("✅ FATTO\n- Avvio.\n───\n❓ Resta la DOMANDA 1 del messaggio di prima: correzione del controllo delle promesse.",
       "promemoria di una domanda già fatta")
 blocca("❓ DOMANDA 1\nVuoi il tasto verde nella scheda camere?", "domanda nuova senza contesto né scelte", "📌")
 blocca("❓ Resta la DOMANDA 1: il tasto.\n1 · Verde · 2 · Blu", "promemoria con le scelte = domanda vera", "📌")
-# kit 55 (E562; Mario 27/11 «quando mi dici vai lì, vai là, mandami il collegamento sempre»): caso vero del 27/11
-VERO = ("✅ FATTO\n- ok\n───\n👉 DA FARE TU\nA cosa serve: esce la v169.\n1. Apri l'Atlante e tocca 🔄.\n"
-        "2. Vai in «📌 Bacheca» › **B125**: rispondi «1».\n───\n⚠️ **Aspettano te: 34**\n- Principale 653 · 📌 Bacheca: apri "
-        "l'Atlante, tocca 🔄\n- Le altre 31 sono tutte nell'Atlante")
-c, err = stop(VERO)
-controlla(c == 2 and "E562" in err and "Apri l'Atlante" in err and "Vai in «📌 Bacheca»" in err,
-          "«Apri l'Atlante» e «Vai in «📌 Bacheca»» senza link: blocca una volta, con le due righe", f"{c} {err}")
-controlla("tocca 🔄\n" not in err and "Principale 653" not in err, "il blocco «Aspettano te» (righe d'altri) non conta", err)
-c, err = stop(VERO, attivo=True)
-controlla(c == 0 and not err, "posto senza link al secondo giro: passa", f"{c} {err}")
-GIUSTO = VERO.replace("1. Apri l'Atlante e tocca 🔄.", "1. Apri l'Atlante https://atlante.esempio.test/#bacheca e tocca 🔄.")
-GIUSTO = GIUSTO.replace("2. Vai in «📌 Bacheca» › **B125**: rispondi «1».", "2. Vai in «📌 Bacheca» › **B125**:\n   https://atlante.esempio.test/#bacheca")
-passa(GIUSTO, "link sulla stessa riga o sulla riga subito dopo: passa")
-for frase in ("- A3 entra nella v170 e la v169 resta piccola.", "- La chat nuova la apri tu col nome della catena.",
-              "- Vai col consiglio 1.", "- L'app si apre da sola.", "> Mario: «apri l'Atlante»",
-              "```\napri la pagina\nvai su GitHub\n```", "Ho capito: vuoi che apra la Bacheca: apri l'Atlante.",
-              "1. Apri la cartella «Prove» (è sul desktop).", "1. Apri «Prove - Stato» dall'icona sul PC.",
-              "1. Apri il Terminale (sul tuo PC, senza link).",
-              # falso del 27/11 (E414): una citazione fra virgolette basse non è un posto da aprire
-              "- **Errore mio (E562):** stanotte ti ho scritto «Apri l'Atlante» senza collegamento.",
-              # falsi veri del riconto 03/12 (C455): niente indirizzo o link già dato altrove
-              "1. In questa chat apri il menu del motore e del pensiero.", "2. Apri il menu del motore e scegli **Opus**.",
-              "3. In alto apri il menu dell'ambiente cloud e scegli **Modifica**.",
-              "1. Apri la pagina dal link qui sopra e guarda il riquadro nuovo.",
-              "1. Apri la pagina dei giri dal tuo link fisso.", "1. Apri la pagina dei giri dal link nell'icona «Prove».",
-              "1. Apri il file che ti ho appena mandato qui in chat.",
-              "- Sotto i 5 minuti resta dov'eri, per esempio se vai in chat a rispondere."):
-    passa("✅ FATTO\n" + frase, f"non è un posto da aprire per Mario: {frase[:30]}")
-# veri del riconto 03/12: bloccano ancora
-for frase in ("1. Apri l'Atlante › 📌 Bacheca › B135.", "- Vai su 📌 Bacheca → progetto → scheda B184.",
-              "2. Se va bene, apri l'Atlante: in basso c'è il tasto 📌 Bacheca."):
-    c, err = stop("✅ FATTO\n" + frase)
-    controlla(c == 2 and "E562" in err, f"posto senza link (vero del 03/12): blocca ({frase[:30]})", f"{c} {err}")
-for frase in ("- Poi vai su GitHub › Settings.", "- Apri «Impostazioni» › Notifiche.", "- vai nell'app e tocca ⋯",
-              "- Apri la pagina dei giri."):
-    c, err = stop("✅ FATTO\n" + frase)
-    controlla(c == 2 and "E562" in err, f"posto senza link: blocca ({frase[:30]})", f"{c} {err}")
 # kit 56 (B123; Mario 27/11 «togli la regola che scegli tu»): il silenzio non è mai un «sì» al consiglio.
 # Casi veri dalle risposte del ramo (4 su 1.725 messaggi dal 20/10, tutti giusti) e frasi simili.
 for frase in ("- ⏭ vado col 1 (consiglio) finché non dici altro.", "Consiglio: 2. Se non rispondi, vado con la 2.",

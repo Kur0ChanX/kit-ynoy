@@ -61,7 +61,7 @@ for nome, regole in (("cercatore", []), ("analista", ["REGOLE.md", "italiano sem
     manca = [r for r in regole if r not in testo.split("---", 2)[-1]]
     controlla(not manca, f"{nome}: le regole che gli servono sono nel suo testo", manca)
 # C10 B1: tetto nel brief, rapporto a strati, rete, chi giudica. I testi stanno nei file: la prova li legge.
-RIMANDI = ("Tetto e rapporto a strati: skill `chat-parallela` («Aiutanti»).",
+RIMANDI = ("Tetto e rapporto a strati: `.claude/skills/chat-parallela/AIUTANTI.md`.",
            "Registro delle chat: usa `python3 -I tools/registro.py`; non scrivere un lettore nuovo.")
 RIGA4 = ("4 FERMATI QUANDO: hai la risposta con la prova, oppure al tetto di N chiamate di strumenti (cercatore 35, "
          "analista 60: alla N scrivi con quello che hai), oppure a un terzo del tetto senza una pista: scrivi cosa manca "

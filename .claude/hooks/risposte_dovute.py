@@ -2,16 +2,24 @@
 """Ogni messaggio di Mario nel turno ha la sua risposta (C35; Mario 02/01: «quando scrivo dopo, tu rispondi subito alla domanda successiva
 e ti perdi quella precedente»). Un messaggio scritto mentre la chat lavora entra nello stesso turno: la risposta di prima slittava in fondo,
 fusa con l'ultima (16 volte su 23 dal 28/12). «Ha la sua risposta» = nel testo c'è, fra «», un pezzo del messaggio: così la vede anche lui.
-Non è un hook: lo usano turno-breve.py (all'arrivo), tools/fine-turno.py (prima del messaggio), domande-chiare.py (a fine turno).
+Hook PostToolUse (`arrivo`): Mario ha scritto a lavoro in corso → una riga, una volta, mai un fermo. Lo usano anche
+tools/fine-turno.py (prima del messaggio) e domande-chiare.py (a fine turno).
 Limite: una foto senza parole non si può citare, quindi non conta. Prova: python3 -I tools/test-risposte-dovute.py"""
 import json
 import os
 import re
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
-import mittente  # noqa: E402
-from fondo_registro import righe_dal_fondo  # noqa: E402
+sys.dont_write_bytecode = True  # niente __pycache__ nel progetto
+try:
+    import mittente
+    from fondo_registro import righe_dal_fondo
+except ImportError:  # kit installato a metà: da hook il guasto resta scritto (in fondo), da modulo lo vede chi lo carica
+    if __name__ != '__main__':
+        raise
+    mittente = None
 
 CENNI = {'ok', 'si', 'sì', 'grazie', 'via', 'vai', 'continua', 'perfetto', 'bene', 'va', 'avanti', 'pure', 'ottimo', 'certo'}
 
@@ -80,3 +88,49 @@ def inizio(messaggio, quante=7):
 
 def elenco(messaggi):
     return ' · '.join(inizio(m) for m in messaggi)
+
+
+def arrivato(registro, letto=None):
+    """→ (riga da dire o '', fin dove ho letto): un messaggio nuovo di Mario e uno di prima senza risposta. Legge solo le righe nuove."""
+    with open(registro, 'rb') as f:
+        fine = f.seek(0, 2)
+        f.seek(min(max(0, fine - 200_000) if letto is None else letto, fine))
+        nuove = f.read().decode('utf-8', 'replace').splitlines()
+    if not any('queued_command' in r and voce(r) for r in nuove):
+        return '', fine
+    suoi, miei = del_turno(registro)
+    prima = scoperti(suoi[:-1], miei)
+    return ('📬 Mario ha scritto mentre lavori (C35). Prima di passare al nuovo scrivi ADESSO, in 1-4 righe, la risposta dovuta a '
+            f'{elenco(prima)}, aperta da quelle parole; non è pronta: una riga su a che punto è. Nel messaggio finale una parte per '
+            'ogni suo messaggio.') if prima else '', fine
+
+
+def main():
+    dati = json.load(sys.stdin)
+    if mittente is None:
+        raise ImportError('manca mittente.py o fondo_registro.py')
+    if dati.get('agent_id'):
+        return  # un aiutante non ha messaggi di Mario in coda
+    sessione = re.sub(r'\W', '', str(dati.get('session_id') or 'x'))[:40]
+    memoria = os.path.join(os.environ.get('TURNO_TMP') or tempfile.gettempdir(), f'risposte-dovute-{sessione}.txt')
+    try:
+        with open(memoria, encoding='utf-8') as f:
+            letto = int(f.read())
+    except (OSError, ValueError):
+        letto = None
+    riga, fine = arrivato(str(dati.get('transcript_path') or ''), letto)
+    with open(memoria, 'w', encoding='utf-8') as f:
+        f.write(str(fine))
+    if riga:
+        print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': riga}}))
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except Exception as guasto:  # noqa: BLE001
+        try:  # il guasto resta scritto: lo mostra tools/controlli-rotti.py (B385)
+            with open(os.path.join(os.environ['CLAUDE_PROJECT_DIR'], '.git', 'hook-guasti.log'), 'a', encoding='utf-8') as g:
+                g.write(f'{os.path.basename(__file__)} · {type(guasto).__name__}: {guasto}\n')
+        except Exception:  # noqa: BLE001
+            pass

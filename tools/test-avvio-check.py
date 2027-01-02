@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as tmp:
     controlla(r.returncode == 0 and uscita != "", f"esce sempre con un avviso valido (uscita {r.returncode})")
     controlla(durata < 10, f"entro il tetto, non dopo i tentativi del fetch ({durata:.0f} s)")
     controlla(uscita.startswith("ATTENZIONE avvio lento") and "ramo fermato" in uscita
-              and "non controllati: scorte, altri rami, chat nuova, Aspetta Mario, da ripetere, scrematura, promesse, piano di lavoro" in uscita,
+              and "non controllati: scorte, altri rami, chat nuova, Aspetta Mario, scrematura, promesse, piano di lavoro" in uscita,
               "dice quale passo si è fermato e cosa non ha controllato: " + uscita[:120])
     controlla("python3 -I .claude/hooks/avvio-check.py" in uscita, "dice come rifarlo")
     controlla(not os.path.exists(os.path.join(repo, ".git", "avvio-in-corso")), "segno «avvio-in-corso» tolto")
@@ -489,8 +489,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 # F38 (Mario 19/12 02:15 «le domande … ogni tanto me le devi ripetere quelle rimaste in dietro e ancora valide in ordine
 # di tua priorità per l'app»): segno «❗» = importante per l'app; ordine 🛑, poi ❗, poi le altre, a parità la più vecchia.
-# Una volta al giorno (ora italiana; prova: AVVIO_OGGI) in testa «📣 Da ripetere oggi a Mario: …» con la più importante
-# non di oggi; stato in .git/ (mai nel progetto); senza .git niente riga (le prove sopra restano uguali).
+# Le vecchie le ripropone tools/riproponi.py in fondo al messaggio: qui solo l'ordine dell'elenco (C25, 02/01).
 with tempfile.TemporaryDirectory() as tmp:
     os.makedirs(os.path.join(tmp, "docs"))
     with open(os.path.join(tmp, "docs", "CHI-FA-COSA.md"), "w", encoding="utf-8") as f:
@@ -512,7 +511,7 @@ with tempfile.TemporaryDirectory() as tmp:
                               env=dict(os.environ, CLAUDE_PROJECT_DIR=tmp, AVVIO_OGGI=oggi), timeout=30).stdout.strip().split("\n")
 
     senza_git = blocco38("Giri", "9")
-    controlla(senza_git[0] == "⚠️ Aspettano te: 5", "F38: senza .git niente «📣» (stato solo in .git/): " + repr(senza_git))
+    controlla(senza_git[0] == "⚠️ Aspettano te: 5", "F38: il conto in testa: " + repr(senza_git))
     controlla(all(x.startswith(y) for x, y in zip(senza_git[1:4], ["- 🛑 Giri ·", "- ❗ Giri ·", "- Giri ·"])),
               "F38: nella mia catena 🛑, poi ❗, poi le altre: " + repr(senza_git))
     controlla(senza_git[4].startswith("- ❗ Principale") and senza_git[5].startswith("- ❗ Principale"),
@@ -521,52 +520,11 @@ with tempfile.TemporaryDirectory() as tmp:
     controlla(tre[1].startswith("- ❗ Principale") and tre[3].startswith("- 🛑 Giri")
               and tre[4] == "- poi altre 2 (1 importanti ❗): nella pagina «Stato Avanzamento Progetti» (https://claude.ai/artifact/VKEQsDXECH91eVxZmdEhHy)",
               "F38: il conto delle ❗ nascoste: " + repr(tre))
-    subprocess.run(["git", "init", "-q", tmp], check=True)
-    primo = blocco38("Principale")
-    controlla(primo[0] == "📣 Da ripetere oggi a Mario (se vale ancora: intera): Giri 32 · Foto della scatola da mandare (dal 12/11, decisiva)"
-              and primo[1] == "⚠️ Aspettano te: 5", "F38: primo giro del giorno → in testa la più importante non di oggi, senza «🛑»: " + repr(primo))
-    controlla(blocco38("Principale")[0] == "⚠️ Aspettano te: 5", "F38: stesso giorno → non si ripete")
-    stato = [n for n in os.listdir(os.path.join(tmp, ".git")) if "ripet" in n]
-    controlla(len(stato) == 1 and not git(tmp, "status", "--porcelain", "--ignored", "--untracked-files=all").count(".git"),
-              "F38: stato in un file dentro .git/, niente nel progetto: " + repr(stato))
-    with open(os.path.join(tmp, "docs", "DA-FARE.md"), "w", encoding="utf-8") as f:
-        f.write(righe38.replace("- 12/11 · 🛑 · 📒 Giri 32 · Foto della scatola da mandare\n", ""))
-    dopo = blocco38("Giri", oggi="2026-12-20")
-    controlla(dopo[0].startswith("📣 Da ripetere oggi a Mario (se vale ancora: intera): Principale 590 · B7 · Colori del menu")
-              and dopo[0].endswith("(dal 09/11, importante)"),
-              "F38: giorno nuovo → la ❗ più vecchia (Mario ha risposto alla 🛑): " + repr(dopo[0]))
-    controlla(blocco38("Giri", oggi="2026-12-20")[0].startswith("⚠️"), "F38: giorno nuovo, secondo giro → niente")
-    with open(os.path.join(tmp, "docs", "DA-FARE.md"), "w", encoding="utf-8") as f:
-        f.write("# Da fare\n\n## 0. Aspetta Mario\n- 21/12 · 🟡 Principale 600 · Domanda nata oggi sul menu\n"
-                "- 01/11 · 🔎 · 🟡 Principale 580 · Prova il menu nuovo nell'app\n\n## 1. Lavori\n")
-    controlla(blocco38("Giri", oggi="2026-12-21")[0] == "⚠️ Aspettano te: 1", "F38: solo righe di oggi e controlli 🔎 → niente «📣»")
-    with open(os.path.join(tmp, "docs", "DA-FARE.md"), "w", encoding="utf-8") as f:
-        f.write(righe38)
-    controlla(blocco38("Giri", oggi="2026-12-21")[0].startswith("📣 Da ripetere oggi a Mario"),
-              "F38: senza «📣» detto (niente da dire) il giorno resta libero")
 
 import importlib.util
 spec = importlib.util.spec_from_file_location("avvio_check", HOOK)
 av = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(av)
-# F38: all'avvio la stessa riga «📣» (una volta al giorno, condivisa con --aspettano) col rimando a «Domande scadute».
-with tempfile.TemporaryDirectory() as tmp:
-    rip = getattr(av, "ripeti_avvio", None)
-    controlla(rip is not None and 'fase("da ripetere", ripeti_avvio)' in open(HOOK, encoding="utf-8").read(),
-              "F38: avvio-check.py ha ripeti_avvio() e l'avvio la chiama")
-    os.makedirs(os.path.join(tmp, "docs"))
-    subprocess.run(["git", "init", "-q", tmp], check=True)
-    with open(os.path.join(tmp, "docs", "DA-FARE.md"), "w", encoding="utf-8") as f:
-        f.write("# Da fare\n\n## 0. Aspetta Mario\n- 08/11 · 🟡 Principale 590 · Colori del menu chiari o scuri\n\n## 1. Lavori\n")
-    vecchio, os.environ["AVVIO_OGGI"] = av.CWD, "2026-12-19"
-    av.CWD = tmp
-    r = rip() if rip else ""
-    controlla(r.startswith("📣 Da ripetere oggi a Mario (se vale ancora: intera): Principale 590 · Colori del menu")
-              and "Domande scadute" in r and "🛑" not in r, "F38: avvio → riga «📣» col rimando: " + repr(r))
-    controlla((rip() if rip else "x") == "", "F38: avvio e --aspettano: una volta sola al giorno")
-    av.CWD = vecchio
-    os.environ.pop("AVVIO_OGGI")
-
 # C19 T5 P2: una volta a settimana (settimana ISO, ora italiana; prova: AVVIO_OGGI) l'avvio NOMINA la pagella, non la
 # lancia; la settimana segnata in un file dentro .git/. Progetto senza tools/registro.py o senza .git: niente.
 with tempfile.TemporaryDirectory() as tmp:
@@ -763,7 +721,7 @@ with tempfile.TemporaryDirectory() as tmp:
     scrivi_data(2)
     controlla(av.scrematura() == "", "C544: 2 giorni fa → silenzio")
     scrivi_data(9)
-    controlla(av.scrematura(True) == "", "C544: al riavvio → silenzio")
+    controlla("9 giorni fa" in av.scrematura() and 'fase("scrematura", scrematura)' in open(HOOK, encoding="utf-8").read(), "C25: anche al riavvio, la chat non nasce mai due volte")
     with open(os.path.join(tmp, "docs", "DA-FARE.md"), "w", encoding="utf-8") as f:
         f.write("# Da fare\n\n## 0. Aspetta Mario\nNiente.\n\n## 1. Lavori\n- 01/11 · Giri 1 · x\n")
     controlla(av.scrematura() == "", "C544: lista vuota → silenzio")

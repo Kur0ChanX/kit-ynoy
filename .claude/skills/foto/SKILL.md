@@ -5,7 +5,7 @@ description: "Usala prima di ogni foto o video da mostrare a Mario (approvazioni
 
 # Foto e video per Mario
 
-- Le faccio io con Playwright (`chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })`, mai «playwright install»); solo dove il progetto ha un aiutante per le foto, lui quando conviene (`REGOLE.md` «Aiutanti»).
+- Le faccio io con Playwright (`chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })`, mai «playwright install»); l'aiutante per le foto, dove c'è, solo se Mario lo chiede (`REGOLE.md` «Aiutanti»).
 - Alta risoluzione: `deviceScaleFactor: 2`. Si mandano con lo strumento dei file (zero token).
 - Un telefono per foto (al massimo due affiancati), una schermata per foto (390×844 → 780×1688), numerate «1 di 4».
 - Pagine da PC in fasce orizzontali (altezza ≤ ~1100 px); confronti larghi fino a 2400 px.

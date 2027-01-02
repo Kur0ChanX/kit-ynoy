@@ -18,7 +18,6 @@ uguale  .claude/hooks/domanda_codice.py
 uguale  .claude/hooks/fondo_registro.py
 uguale  .claude/hooks/domande-chiare.py
 uguale  .claude/hooks/fermo-fable.py
-uguale  .claude/hooks/file-nuovi.py
 uguale  .claude/hooks/file-snelli.py
 uguale  .claude/hooks/file-vecchi.py
 uguale  .claude/hooks/foto-check.py
@@ -47,7 +46,6 @@ uguale  .claude/hooks/titoli.py
 uguale  .claude/hooks/titolo-forma.py
 uguale  .claude/hooks/nota-turno.py
 uguale  .claude/hooks/titolo-giallo.py
-uguale  .claude/hooks/turno-breve.py
 uguale  .claude/hooks/uscite-corte.py
 uguale  .claude/hooks/workflow-mario.py
 uguale  .claude/hooks/workflow-motore.py
@@ -141,7 +139,6 @@ uguale  tools/test-domanda-codice.py
 uguale  tools/test-domanda.py
 uguale  tools/test-domande-chiare.py
 uguale  tools/test-fermo-fable.py
-uguale  tools/test-file-nuovi.py
 uguale  tools/test-file-snelli.py
 uguale  tools/test-file-vecchi.py
 uguale  tools/test-foto-check.py
@@ -201,7 +198,6 @@ uguale  tools/test-titolo-forma.py
 uguale  tools/test-tetti.py
 uguale  tools/test-titolo-giallo.py
 uguale  tools/test-titolo.py
-uguale  tools/test-turno-breve.py
 uguale  tools/test-tutte-le-prove.py
 uguale  tools/test-unisci-json.py
 uguale  tools/test-uscite-corte.py

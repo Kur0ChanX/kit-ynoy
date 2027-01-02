@@ -3,6 +3,7 @@
 In fondo la guardia B77 (foto dell'app non misurate) in un repository finto; le prove di sopra girano fuori da git."""
 import json
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -61,6 +62,20 @@ with tempfile.TemporaryDirectory() as d:
     prova('E454 Read JPEG 1092×2202: bloccata (3081 token)', [jpeg('alta.jpg', 1092, 2202)], True, 'Read')
     prova('E454 Read PNG 1082×2202 piccolo di KB: bloccata', [png(d, 'pagina.png', 1082, 2202)], True, 'Read')
     prova('E454 Read PNG 600×1100: passa (880 token)', [png(d, 'copia.png', 600, 1100)], False, 'Read')
+    # MC537 (02/01): 6 fermate in 6 giorni con una sola risposta possibile. Se la foto si apre, la copia piccola la fa l'hook e la lettura passa.
+    vera = os.path.join(d, 'telefono vero.jpg')
+    if shutil.which('convert') and subprocess.run(['convert', '-size', '1185x2576', 'gradient:red-blue', vera], capture_output=True).returncode == 0:
+        r = subprocess.run([sys.executable, '-I', HOOK], capture_output=True, text=True, env={**os.environ, 'CLAUDE_PROJECT_DIR': d},
+                           input=json.dumps({'tool_name': 'Read', 'tool_input': {'file_path': vera, 'limit': 5}}))
+        fuori = json.loads(r.stdout or '{}').get('hookSpecificOutput') or {}
+        girata = fuori.get('updatedInput') or {}
+        copia = girata.get('file_path') or ''
+        lati = subprocess.run(['identify', '-format', '%w %h', copia], capture_output=True, text=True).stdout.split() if copia else []
+        ok = (r.returncode == 0 and copia != vera and girata.get('limit') == 5 and len(lati) == 2 and max(map(int, lati)) == 1000
+              and 'permissionDecision' not in fuori and vera in fuori.get('additionalContext', ''))
+        errori += not ok
+        print(('ok  ' if ok else 'NO  ') + 'Read di una foto vera grande: legge da sola la copia piccola' + ('' if ok else f' → {r.returncode} {r.stdout} {r.stderr} {lati}'))
+        prova('SendUserFile della foto grande vera: le regole di prima', [vera], False)
     prova('Read di una foto che non c\'è: passa', [os.path.join(d, 'manca.png')], False, 'Read')
     prova('una buona e una lunga: bloccata', [buona, png(d, 'lunga2.png', 800, 2000)], True)
     prova('non PNG (video): passa', [os.path.join(d, 'video.webm')], False)

@@ -202,10 +202,10 @@ with tempfile.TemporaryDirectory() as d:
     n = manda('aperte', '2026-12-27')
     controlla('CONTROLLO DI CHIUSURA' in n and 'B7' in n, '«aperte» come primo messaggio del giorno: lista e buchi insieme')
     controlla('CONTROLLO DI CHIUSURA' not in manda('aperte', '2026-12-27'), 'i buchi una volta sola al giorno')
-    controlla('send_later' not in manda('aperte', '2026-12-27'), 'chat ferma: niente sveglia')
+    controlla('continui' not in manda('aperte', '2026-12-27'), 'chat ferma: niente sveglia')
     n = manda('continua da solo', '2026-12-28')  # C25: la nota esce quando il modo si accende, non a ogni messaggio
-    controlla('CONTROLLO DI CHIUSURA' in n and 'send_later' in n, 'col modo «da solo» acceso escono tutti e due gli avvisi')
-    controlla('send_later' in manda('aperte', '2026-12-28'), '«aperte» non ferma chi lavora da solo')
+    controlla('CONTROLLO DI CHIUSURA' in n and 'rispondi a Mario e continui' in n, 'col modo «da solo» acceso escono tutti e due gli avvisi')
+    controlla('rispondi a Mario e continui' in manda('aperte', '2026-12-28'), '«aperte» non ferma chi lavora da solo')
     os.remove(os.path.join(d, 'docs', 'DA-FARE.md'))
     controlla(buchi() == 'Niente buchi.', 'progetto senza Da fare: muto')
 

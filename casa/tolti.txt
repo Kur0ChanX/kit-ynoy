@@ -2,8 +2,10 @@
 .claude/hooks/avvio_liste.py
 .claude/hooks/consegne-push.py
 .claude/hooks/fable_segno.py
+.claude/hooks/file-nuovi.py
 .claude/hooks/handoff-check.py
 .claude/hooks/riquadro-sessioni.py
+.claude/hooks/turno-breve.py
 .claude/skills/consegne/SKILL.md
 docs/PASSAGGIO-CONSEGNE.md
 tools/consegne.py
@@ -12,5 +14,7 @@ tools/estrai-kit.py
 tools/test-consegne-push.py
 tools/test-consegne.py
 tools/test-estrai-kit.py
+tools/test-file-nuovi.py
 tools/test-handoff-check.py
 tools/test-riquadro-sessioni.py
+tools/test-turno-breve.py

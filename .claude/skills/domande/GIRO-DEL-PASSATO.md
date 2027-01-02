@@ -4,8 +4,8 @@ Una volta per progetto, alla prima installazione del piano di lavoro (lo ricorda
 
 **Prima**: chiudo il lavoro iniziato. Guardo i limiti: stretti → faccio le carte, l'app un pezzo alla volta. A Mario una riga: cosa parte e il costo stimato (misura del 22/12 nella casa del kit, solo carte: 133 voci grezze, 155 mila token di un aiutante leggero, 3 minuti; l'app costa di più: lo misuro sulla prima schermata e lo dico). Progetto nuovo, senza passato: segno le due parti con «progetto nuovo» e basta.
 
-## 1 · Le carte (aiutante `cercatore`, sola lettura, un file nella scratchpad)
-Fonti, tutte: `docs/DA-FARE.md` · passi «- [ ]» di `docs/lavori-in-corso/` · domande e «Aspetta Mario» senza risposta · `proposte/` · novità e versioni pubblicate (cosa dicono «fatto») · `archivio/messaggi-mario/` dall'inizio (un aiutante per mese, se sono più di 300 messaggi) · nel codice: `TODO`, prove saltate, funzioni spente, testi «in arrivo» · rami con lavoro mai unito e PR aperte.
+## 1 · Le carte (le leggo io; un `cercatore` solo se Mario lo chiede; un file nella scratchpad)
+Fonti, tutte: `docs/DA-FARE.md` · passi «- [ ]» di `docs/lavori-in-corso/` · domande e «Aspetta Mario» senza risposta · `proposte/` · novità e versioni pubblicate (cosa dicono «fatto») · `archivio/messaggi-mario/` dall'inizio (un mese alla volta, se sono più di 300 messaggi) · nel codice: `TODO`, prove saltate, funzioni spente, testi «in arrivo» · rami con lavoro mai unito e PR aperte.
 Per ogni voce: cosa (parole di Mario) · fonte `file:riga` · messaggio da cui nasce (`GG/MM HH:MM`; «non trovato» dopo 2 tentativi, mai inventato) · chi si muove · stato: mai iniziata, a metà (cosa c'è già), aspetta Mario (quale domanda), superata (da cosa).
 
 ## 2 · L'app (dati FINTI: mai il sito vero né dati di clienti)
@@ -23,4 +23,4 @@ App grande: un gruppo di schermate per turno, segnando dove sono arrivato nel fi
 
 ## 4 · A Mario
 Una tabella: quante a metà, mai iniziate, rotte, in attesa di lui, e quelle che toglierei (numerate); poi il «📋 Piano di lavoro» intero. Comincio dalla prima riga senza aspettare, salvo le 🛑.
-- **Finito il giro si parte**: le voci scritte da questa chat sono il suo lavoro, e la chat le fa da sola in ordine (skill `domande` «Piano di lavoro», «Va avanti da solo»). A Mario una riga: quante voci, quale comincia adesso, quali aspettano lui.
+- **Finito il giro si parte**: le voci scritte da questa chat sono il suo lavoro, e la chat le fa da sola in ordine (skill `domande` «Piano di lavoro», «Da solo»). A Mario una riga: quante voci, quale comincia adesso, quali aspettano lui.

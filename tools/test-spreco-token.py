@@ -102,7 +102,7 @@ intero("inizio", "slungo")
 in_coda(utente("vai"), *[claude(f"k{i}", 60_000 + i, out=10, strumento="Bash", ingresso={"command": "x" * 60_000}) for i in range(2, 102)])
 controlla(intero("fine", "slungo")[1] == 1_000, "un turno di oltre 4 MB si conta tutto", intero("inizio", "slungo"))
 os.remove(REG)
-# Uscita enorme + giro a vuoto + contesto cresciuto: detto al messaggio dopo, una volta sola.
+# Uscita enorme + giro a vuoto: detto al messaggio dopo, una volta sola.
 grande = "x" * 50 * 1024
 giro = [claude(f"g{i}", 80_000 + i, strumento="Bash", ingresso={"command": "git status"}) for i in range(4)]
 voci = BASE + [claude("b", 70_000, strumento="Read", ingresso={"file_path": "/a"}), esito(grande)]
@@ -112,54 +112,28 @@ voci += [claude("z", 190_000)]
 c, out = lancia("fine", voci)
 controlla(c == 0 and out == "", "fine: non parla mai da sé (zero token)", out)
 c, out = lancia("inizio")
-controlla("SPRECO TOKEN" in out and "50 KB" in out and "giro a vuoto" in out and "130k" in out and "UNA riga" in out,
+controlla("SPRECO TOKEN" in out and "50 KB" in out and "giro a vuoto" in out and "UNA riga" in out,
           "inizio: anomalie del turno prima in una riga", out)
 c, out = lancia("inizio")
 controlla(out == "", "dette una volta sola", out)
-# Messaggi divisi in più righe con lo stesso id: contati una volta.
+# Messaggi divisi in più righe con lo stesso id: contati una volta (20k scritti in più nel totale, non 40k).
+TOT_S1 = os.path.join(TMP, ".git", "consumo", "2026-11-03-s1.json")
+
+
+def scritti_s1():
+    with open(TOT_S1, encoding="utf-8") as f:
+        return json.load(f)["uscita"]
+
+
+prima_s1 = scritti_s1()
 doppio = claude("d", 75_000, out=20_000)
-c, out = lancia("fine", BASE + [doppio, doppio])
-c, out = lancia("inizio")
-controlla(out == "", "stesso id due volte: 20k scritti, non 40k (sotto il tetto)", out)
-# C19 (Mario 22/12): col modo «da solo» acceso i turni lunghi li ha chiesti lui: niente avviso a 40k scritti o +130k di
-# contesto; oltre 100k scritti sì; un comando a vuoto si dice sempre. Modo spento, scaduto o di un'altra chat: come prima.
-SOLO = os.path.join(TMP, ".git", "da-solo")
-os.makedirs(SOLO)
-
-
-def da_solo(sessione="s-solo", **stato):
-    with open(os.path.join(SOLO, sessione + ".json"), "w", encoding="utf-8") as f:
-        json.dump(stato, f)
-
-
-lungo = BASE + [claude("w1", 75_000, out=40_000), claude("w2", 200_000)]
-ACCESO = {"attivo": True, "fino": "2099-01-01T00:00:00+00:00"}
-for nome, stato, parla in (("acceso", ACCESO, False), ("spento", {**ACCESO, "attivo": False}, True),
-                           ("scaduto", {**ACCESO, "fino": "2020-01-01T00:00:00+00:00"}, True)):
-    da_solo(**stato)
-    lancia("fine", lungo, sessione="s-solo")
-    out = lancia("inizio", sessione="s-solo")[1]
-    controlla(("40k token scritti" in out) == parla and ("un turno ha aggiunto" in out) == parla, f"«da solo» {nome}: turno lungo " + ("detto" if parla else "muto"), out)
-da_solo(**ACCESO)
-lancia("fine", BASE + [claude("w3", 75_000, out=120_000)], sessione="s-solo")
-out = lancia("inizio", sessione="s-solo")[1]
-controlla("120k token scritti" in out, "«da solo» acceso, oltre 100k scritti: detto", out)
-lancia("fine", voci, sessione="s-solo")
-out = lancia("inizio", sessione="s-solo")[1]
-controlla("giro a vuoto" in out and "50 KB" in out, "«da solo» acceso: comando a vuoto e uscita enorme detti lo stesso", out)
-lancia("fine", lungo, sessione="s-altra")
-out = lancia("inizio", sessione="s-altra")[1]
-controlla("40k token scritti" in out, "«da solo» acceso in un'altra chat: qui come prima", out)
-os.remove(os.path.join(SOLO, "s-solo.json"))
-# Avvio pesante.
-c, out = lancia("fine", [utente("[AVVIO]"), claude("a", 150_000)], sessione="s2")
-c, out = lancia("inizio", sessione="s2")
-controlla("avvio pesante" in out, "primo turno oltre il tetto: avvio pesante", out)
-# C469 A10: sessione che lavora tutta in un turno: avvio leggero (12 chiamate a 90k), poi lavoro fino a 175k → niente allarme
-lungo = [utente("[AVVIO]")] + [claude(f"l{i}", 90_000) for i in range(12)] + [claude(f"w{i}", 100_000 + i * 15_000) for i in range(6)]
-lancia("fine", lungo, sessione="s2b")
-out = lancia("inizio", sessione="s2b")[1]
-controlla("avvio pesante" not in out and "aggiunto" not in out, "A10: lavoro tutto nel primo turno, avvio leggero: muto", out)
+lancia("fine", BASE + [doppio, doppio])
+controlla(20_000 <= scritti_s1() - prima_s1 < 40_000, "stesso id due volte: 20k scritti, non 40k", (prima_s1, scritti_s1()))
+# Un lavoro lungo non è uno spreco (Mario lo ordina: C19 22/12, C25 02/01): 120k scritti, +130k di contesto, avvio a 150k → muto.
+for nome, lungo in (("turno lungo", BASE + [claude("w1", 75_000, out=120_000), claude("w2", 200_000)]),
+                    ("primo turno con 150k di contesto", [utente("[AVVIO]"), claude("a", 150_000)])):
+    lancia("fine", lungo, sessione="s-lungo")
+    controlla(lancia("inizio", sessione="s-lungo")[1] == "", f"{nome}: muto", lancia("inizio", sessione="s-lungo")[1])
 # Ripetuto dal vivo: al 3° uguale una riga, poi silenzio. Uguale = stesso comando E stesso esito (C25, 29/12).
 
 
@@ -740,43 +714,4 @@ u = [mecc("b2h", "Bash", i) for i in range(7)]
 controlla(u == [""] * 7, "B2 caso 6: interruttore assente → niente", u)
 os.remove(PJ)
 
-
-# C10 B4: risposte a misura di telefono. Solo il richiamo al turno dopo, una volta al giorno, nessun blocco.
-def dice(testo, mid="d1"):
-    return {"type": "assistant", "message": {"id": mid, "content": [{"type": "text", "text": testo}], "usage": {
-        "input_tokens": 10, "cache_read_input_tokens": 60_000, "cache_creation_input_tokens": 0, "output_tokens": 500}}}
-
-
-def telefono(sess, testo, giorno="2026-11-03", prima=()):
-    """L'uscita di `inizio` quando l'ultimo messaggio della chat è `testo`."""
-    return lancia("inizio", [utente("fai")] + list(prima) + [dice(testo)], sessione=sess, oggi=giorno)[1]
-
-
-FATTO900 = "✅ FATTO\n" + "a" * 892  # 900 caratteri giusti prima del blocco
-DOMANDA = "\n\n❓ DOMANDE\n1. Sì\n2. No\n"
-controlla(len(FATTO900) == 900, "B4: il finto FATTO è di 900 caratteri", len(FATTO900))
-with open(PJ, "w", encoding="utf-8") as f:
-    json.dump({"avviso_telefono": True}, f)
-o = telefono("b4a", FATTO900 + DOMANDA)
-controlla("domanda dopo 900 caratteri" in o, "B4 caso 1: ❓ dopo 900 caratteri → il richiamo al turno dopo", o)
-controlla(set(json.loads(o)) == {"hookSpecificOutput"} and json.loads(o)["hookSpecificOutput"]["hookEventName"]
-          == "UserPromptSubmit", "B4 caso 1: nessun blocco, solo una riga di contesto", o)
-controlla(telefono("b4a", FATTO900 + DOMANDA) == "", "B4 caso 1: una volta al giorno (stesso messaggio)")
-controlla(telefono("b4a", "b" * 2000 + DOMANDA) == "", "B4 caso 1: una volta al giorno (un altro messaggio lungo)")
-controlla("domanda dopo 2000 caratteri" in telefono("b4a", "b" * 2000 + DOMANDA, giorno="2026-11-04"),
-          "B4: il giorno dopo può tornare")
-studio = "## Studio\n" + "| voce | numero |\n" * 12 + "c" * 2100
-controlla(len(studio) >= 2300 and telefono("b4b", studio) == "", "B4 caso 2: studio di 2.300 caratteri con tabella → niente")
-controlla(telefono("b4c", "a" * 400 + DOMANDA) == "", "B4: 400 caratteri giusti → niente")
-controlla("domanda dopo 401 caratteri" in telefono("b4c", "a" * 401 + DOMANDA), "B4: 401 caratteri → il richiamo")
-controlla("domanda dopo 900 caratteri" in telefono("b4d", FATTO900 + "\n\n───\n**👉 DA FARE TU**\n1. Apri la pagina\n"),
-          "B4: 👉 DA FARE TU vale come ❓ DOMANDE (la riga «───» non si conta)")
-controlla(telefono("b4e", FATTO900 + " con ❓ DOMANDE niente sveglia, lo dice la regola.") == "",
-          "B4: il blocco citato in una frase → niente")
-prima = [dice("b" * 1500, mid="p1"), claude("p2", 61_000, strumento="Bash", ingresso={"command": "ls"}), esito()]
-controlla(telefono("b4f", "Fatto." + DOMANDA, prima=prima) == "", "B4: il testo fra gli strumenti non conta")
-with open(PJ, "w", encoding="utf-8") as f:
-    json.dump({"avviso_meccanica": True}, f)
-controlla(telefono("b4g", FATTO900 + DOMANDA) == "", "B4 caso 4: interruttore assente → niente")
-os.remove(PJ)
 print(f"ok {ok_n} controlli · ERRORI: 0")

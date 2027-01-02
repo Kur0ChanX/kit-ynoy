@@ -52,7 +52,6 @@ with tempfile.TemporaryDirectory() as tmp:
     ordine = lambda righe: [b for r in righe if r.startswith('- ') for b in ('B1', 'B2', 'B3', 'B4') if f'{b} ·' in r]
     dopo = lancia(tmp, '2027-01-02', '--aspettano', 'Principale', '9')
     controlla(ordine(dopo) == ['B1', 'B2', 'B3', 'B4'], f'2 gennaio: le domande di dicembre sono le più vecchie, vanno prima: {dopo}')
-    controlla('B1 ·' in dopo[0] and '(dal 30/12)' in dopo[0], f'2 gennaio: si ripete la più vecchia (30/12), col giorno giusto: {dopo[0]}')
     prima = lancia(tmp, '2026-12-31', '--aspettano', 'Principale', '9')
     controlla(ordine(prima)[-2:] == ['B1', 'B2'], f'31 dicembre: 30/12 prima del 31/12: {prima}')
     # l'età in giorni di --tutte passa l'anno: il 2 gennaio una riga del 30/12 ha 3 giorni, non -362
@@ -62,6 +61,8 @@ with tempfile.TemporaryDirectory() as tmp:
            '- 30/12 · 🟡 Principale 8 · 📮 B1 · ❓ C1: prima domanda di dicembre\n\n## 1. Lavori\n')
     controlla(ordine(lancia(tmp, '2027-01-03', '--aspettano', 'Principale', '9')) == ['B1', 'B2'], 'giorno impossibile: in fondo, senza rompere')
 
+controlla(modulo('riproponi_anno', os.path.join(RADICE, 'tools', 'riproponi.py')).giorno('- 30/12 · 🟡 Principale 8 · 📮 B1 · ❓ C1', datetime.date(2027, 1, 2))
+          == datetime.date(2026, 12, 30), 'domande riproposte: 30/12 letto a gennaio è dell\'anno prima')
 registro = os.path.join(RADICE, 'tools', 'registro.py')
 if os.path.isfile(registro):
     r = modulo('registro_anno', registro)

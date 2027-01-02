@@ -3,12 +3,13 @@
 chiare possibili e farmi capire il contesto che magari non lo ricordo»).
 
 Guarda solo il blocco delle domande del messaggio finale: dalla riga che comincia con «❓» alla riga «───» dopo (o alla
-fine). Blocca la fine del turno UNA volta (uscita 2, una riga su stderr) se nel blocco:
+fine). PRIMA del messaggio (tools/domanda.py e prevolo.py, FORMA_FERMA=1) lo ferma se nel blocco:
   - manca la riga del contesto «📌 Di cosa parliamo: …»;
   - a una domanda nuova mancano le scelte numerate «1 · …» e «2 · …»;
   - le scelte sono più di 4, o due domande hanno le scelte: un «1» da solo non dice a quale risponde (Mario 25/12);
   - c'è una sigla di lavoro che Mario può non ricordare (C200, E140, P18, M9, #263): va detta a parole.
 Le versioni dell'app (v67) si vedono nell'app e vanno bene. Il testo fra `…` conta, quello nei blocchi ``` no.
+Allo Stop vero la forma non si guarda più: Mario ha già letto (02/01, «una soluzione, non una pezza»).
 Domanda ripetuta (Mario 27/10: «non rifarmi le stesse domande in loop»): se la stessa domanda (testo simile) è già
 comparsa e Mario non ha scritto dopo (lo dice .git/scorta-msg.md di scorta.py, riscritto a ogni suo messaggio), blocca:
 la domanda si toglie, resta scritta nel file del lavoro (docs/lavori-in-corso). Cosa Mario ha già si legge dal registro della chat (nota-turno.py `finali_con_ora`).
@@ -18,11 +19,6 @@ sempre»): blocca UNA volta anche se nel turno lo strumento dei file (SendUserFi
   - le foto o i video (file veri in `archivio/`) delle righe della propria catena (session_id nella tabella
     «## Catene» di docs/CHI-FA-COSA.md) in «## 0. Aspetta Mario» che il messaggio ricorda («Scorte 70»), o i file
     citati nel blocco della domanda.
-«👉 DA FARE TU» senza la riga «A cosa serve» nel suo blocco: blocca UNA volta (kit 37.2).
-Posto da aprire senza collegamento (kit 55, E562; Mario 27/11 «quando mi dici vai lì, vai là, mandami il collegamento
-sempre, in tutti i progetti»): una riga che dice a Mario «apri …» o «vai in/su/a …» senza un link http(s) sulla stessa
-riga blocca UNA volta. Non contano: blocchi ```, righe citate (>), «Ho capito:», il blocco «Aspettano te» (copia di
-righe d'altri, E414).
 Scelta al posto di Mario (kit 56, B123; Mario 27/11 01:10 «se non rispondo scegli tu, a me non mi va bene», 22:52
 «togli la regola che scegli tu»): una riga che dice che senza risposta la chat sceglie («⏭ vado col 1 (consiglio)
 finché…», «se non rispondi, vado col 2», «senza risposta scelgo io») blocca UNA volta. Non contano: blocchi ```,
@@ -78,46 +74,6 @@ def blocco(testo):
 def blocco_da_fare(testo):
     """→ il blocco «👉 DA FARE TU» senza i riquadri di codice; '' se non c'è."""
     return messaggio.blocco(testo, 'passi')
-
-
-def manca_a_cosa_serve(testo):
-    """kit 37.2 (da un altro progetto, Mario «regola per tutti i progetti ed account»): il blocco «👉 DA FARE TU» (fino a
-    «───» o alla fine) parte da «A cosa serve: …». → True se manca."""
-    pezzo = blocco_da_fare(testo)
-    if not pezzo:
-        return False
-    # C16 trappola 4 (21/12): una cosa riproposta («🔁», tools/riproponi.py) ha avuto il suo «A cosa serve» quando è nata
-    return '🔁' not in pezzo and not re.search(r'a cosa serve', pezzo, re.I)
-
-
-# kit 55 (E562): «Apri l'Atlante», «vai in «📌 Bacheca»», «vai su Settings»: il posto si apre da un link. Solo le forme
-# rivolte a Mario: «apri» + articolo o «vai» + preposizione di luogo («la apri tu», «vai col consiglio» non contano).
-# «(?<!«)»: un «Apri l'Atlante» fra virgolette basse è una citazione, non un posto da aprire (falso del 27/11, E414).
-VAI_LI = re.compile(r"(?<![\w'’«])(?:apri\s+(?:l['’]|la\s|il\s|lo\s|le\s|i\s|gli\s|«)|vai\s+(?:(?:in|su|a|al|alla|allo|ai|"
-                    r"alle|nella|nel|nello|negli|nelle|sulla|sul|sullo|sui|sulle)\s|(?:all|nell|sull)['’]))", re.I)
-LINK = re.compile(r'https?://\S')
-
-
-def posti_senza_link(testo):
-    """→ le righe (corte) che mandano Mario in un posto senza il suo link sulla stessa riga o sulla riga dopo."""
-    pulito = messaggio.senza(testo, 'fondo')
-    piene = [r.strip() for r in pulito.splitlines() if r.strip()]
-    righe = []
-    for i, r in enumerate(piene):
-        if r.startswith('>') or re.match(r'[*_]*Ho capito\s*:', r, re.I):
-            continue
-        dopo = piene[i + 1] if i + 1 < len(piene) else ''
-        # Sul PC di Mario (icona, cartella) un indirizzo non c'è: lo dice la riga (7 casi veri su 231, 27/11).
-        locale = re.search(r"senza link|niente link|sul desktop|dall['’]icona|sul tuo (?:PC|computer)", r, re.I)
-        # Riconto del 03/12 (C455, Risparmio 35): ~20 dei 38 blocchi del 26/11-03/12 erano falsi. Un indirizzo non c'è
-        # per un menu dell'app Claude, «in questa chat», un file mandato in chat; la riga che nomina «il link» rimanda a un
-        # link già dato (sopra o segreto, es. la pagina dei giri); «se vai in…» descrive, non manda Mario da nessuna parte.
-        altrove = re.search(r"\bmenu\b|\b(?:in|qui in) questa chat\b|\bqui in chat\b|\bil file\b|\blink\b|\bcollegamento\b"
-                            r"|\bse\s+(?:\w+\s+)?vai\b", r, re.I)
-        if VAI_LI.search(r) and not LINK.search(r) and not LINK.match(dopo.lstrip('-*•<( ')) and not locale and not altrove:
-            righe.append(' '.join(r.split())[:70])
-    return righe
-
 
 
 # Kit 56 (B123): ogni scelta chiesta aspetta Mario; il silenzio non è mai un «sì» al consiglio.
@@ -621,17 +577,6 @@ def main():
                   + '; '.join(mancano) + '. Mandali, poi chiudi il turno riscrivendo solo la parte che li riguarda (domanda o riga).',
                   file=sys.stderr)
             return 2
-        if manca_a_cosa_serve(finale):
-            if di_forma('«👉 DA FARE TU» senza «A cosa serve» (kit 37.2, Mario: «regola per tutti i progetti»): prima riga del '
-                  'blocco «A cosa serve: …» (cosa ottiene Mario, l\'app o il lavoro). Riscrivi solo quel blocco.', dati):
-                return 2
-        senza = posti_senza_link(finale)
-        if senza:
-            if di_forma('Posto da aprire senza collegamento (kit 55, E562; Mario 27/11: «mandami il collegamento sempre, in tutti '
-                  'i progetti»): «' + '» · «'.join(senza[:3]) + '». Su quella riga il link intero e cliccabile (mai in un '
-                  'riquadro di codice; con l\'indirizzo diretto della pagina se c\'è, es. la pagina «Stato Avanzamento Progetti»). Cosa sul PC di Mario senza '
-                  'indirizzo: scrivi dove sta («sul desktop», «sul tuo PC, senza link»). Riscrivi solo quelle righe.', dati):
-                return 2
         scelte = scelte_al_posto_di_mario(finale)
         if scelte:
             if di_forma('Scelta al posto di Mario (kit 56, B123; Mario 27/11: «togli la regola che scegli tu»): «'
@@ -682,7 +627,8 @@ def main():
                   'non ha scritto dopo. Al posto del blocco «❓» la riga «📮 Domande aperte» (la dà '
                   'tools/fine-turno.py): intera si rifà solo se Mario scrive d\'altro.', dati):
                 return 2
-        d = difetti(finale)
+        # la forma si guarda PRIMA (tools/domanda.py, prevolo.py); dopo, Mario l'ha già letta (02/01: 14 note su 17 non cambiavano niente)
+        d = difetti(finale) if os.environ.get('FORMA_FERMA') == '1' else []
         if d:
             # Risparmio 29 (C455 D1): l'inizio della domanda nei primi 200 caratteri, che spreco-token.py salva negli esempi
             if di_forma('Domanda a Mario poco chiara («' + ' '.join(str(b).split())[:60] + '», C233, E145): ' + '; '.join(d) + '. NON riscrivere la domanda intera: Mario l\'ha già letta '

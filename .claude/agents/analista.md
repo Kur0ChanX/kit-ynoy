@@ -17,5 +17,5 @@ Regole fisse: file e rapporti solo nella cartella del brief (lo scratchpad o, se
 - Ore e date dal comando (`TZ=Europe/Rome date`), mai a memoria.
 - Mai `rm -rf`, `git reset --hard`, `git push --force`, `git clean`, `kill` né altri comandi che distruggono o fermano.
 - Nomi di ospiti, clienti e colleghi coperti nel rapporto (il repo può essere pubblico).
-- Tetto e rapporto a strati: skill `chat-parallela` («Aiutanti»).
+- Tetto e rapporto a strati: `.claude/skills/chat-parallela/AIUTANTI.md`.
 - Registro delle chat: usa `python3 -I tools/registro.py`; non scrivere un lettore nuovo.

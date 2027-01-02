@@ -5,7 +5,7 @@
 #     «-- …» dopo `npm run prove:e2e` (E58), «playwright install», variabile
 #     CLAUDE_CODE_EFFORT_LEVEL. C6: i vietati anche scritti in un altro modo (`command rm -rf`, `bash -c "…"`,
 #     `git -C . push -f`: forma_normale) e i rami cancellati o rinominati a mano (REGOLE 🔒 «Rami e PR»).
-#   - list_sessions senza limit o con limit oltre 10 (E23).
+#   - list_sessions senza limit o con limit oltre 10 (E23): non si ferma, il limite lo mette la guardia a 10 (MC537).
 #   - add_repo di un repo diverso da questo: chiede conferma a Mario (spegne gli hook, E28).
 #   - merge_pull_request senza commit_message o con «[skip ci]» (E132: GitHub incolla i messaggi di tutti i
 #     commit nello squash; un «[skip ci]» di un commit di documenti ferma la pubblicazione su main).
@@ -571,7 +571,7 @@ def main():
     elif nome.endswith("__list_sessions"):
         limite = ingresso.get("limit")
         if not isinstance(limite, int) or limite > 10:
-            esito("deny", "list_sessions solo con limit 10 o meno (E23: ogni riga pesa circa 700 caratteri).")
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {**ingresso, "limit": 10}}}))  # MC537: corregge, non ferma
     elif nome.endswith("__merge_pull_request"):
         controlla_unione(ingresso)
     elif nome.endswith("__push_files") or nome.endswith("__create_or_update_file"):

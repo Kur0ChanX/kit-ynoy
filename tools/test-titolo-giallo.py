@@ -366,8 +366,8 @@ controlla(tg.righe_sue(VERO_29, RIGHE) == RIGHE[:1], "29/12: «470 fatto» ricon
 controlla(tg.righe_sue(VERO_29.replace("470", "471"), RIGHE) == [], "un numero senza riga resta senza riga")
 controlla(tg.righe_sue("👉 DA FARE TU\nA cosa serve: x\n1. Libera 470 MB sul disco", RIGHE) == [], "«470 MB» non è una risposta")
 controlla(tg.messaggio.chiede("❓ DOMANDE\n**DOMANDA B16** 🛑 · nuova?\n1 · sì\n2 · no"), "C16: domanda nuova: chiede ancora")
-# C24-zj: se la chat riparte lo dice un posto solo (da-solo.py `decidi`), lo stesso che decide sveglia e domande. Prima qui bastava un send_later
-# qualunque nel turno: verde con un promemoria fra 2 giorni, giallo con un aiutante al lavoro o con la sveglia messa nel turno prima
+# C24-zj: se la chat riparte lo dice un posto solo (da-solo.py `decidi`), lo stesso che decide le domande. Prima qui bastava un send_later
+# qualunque nel turno: verde con un promemoria fra 2 giorni, giallo con un aiutante al lavoro o con un promemoria messo nel turno prima
 import datetime as _D
 ADESSO = _D.datetime.now(_D.timezone.utc)
 MODO = os.path.join(EREDI, ".git", "da-solo", "prova.json")
@@ -384,9 +384,9 @@ controlla(c == 2 and "«📒 🧪 Giri 92 ❓1 · lavoro»" in err, "promemoria 
 c, err = stop(SOLO, [*VERDE, lancio("Agent", prompt="x", run_in_background=True), esito()], progetto=EREDI)
 controlla(c == 0, "un aiutante al lavoro: la chat riparte, resta verde (Mario 1/11: verde finché lavora)", err)
 json.dump({"attivo": True, "fino": (ADESSO + _D.timedelta(hours=5)).isoformat(), "ultimo_mario": (ADESSO - _D.timedelta(hours=1)).isoformat(), "giri": 0,
-           "sveglia_fino": (ADESSO + _D.timedelta(minutes=30)).isoformat()}, open(MODO, "w"))
+           "promemoria": (ADESSO + _D.timedelta(minutes=30)).isoformat()}, open(MODO, "w"))
 c, err = stop(SOLO, VERDE, progetto=EREDI)
-controlla(c == 0, "sveglia messa nel turno prima, suona fra 30 minuti: resta verde", err)
+controlla(c == 0, "promemoria messo nel turno prima, suona fra 30 minuti: resta verde", err)
 json.dump({"attivo": True, "fino": (ADESSO + _D.timedelta(hours=5)).isoformat(), "ultimo_mario": (ADESSO - _D.timedelta(hours=1)).isoformat(), "giri": 0},
           open(MODO, "w"))
 # C16 (20/12 23:07): col modo «da solo» la sveglia nel turno fa ripartire la chat: il verde col ❓ resta verde

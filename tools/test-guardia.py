@@ -23,6 +23,10 @@ def decide(nome, ingresso, corpo="", uso="", **finti):
     MOTIVO[0] = ""
     if not r.stdout.strip():
         return "passa"
+    fuori = json.loads(r.stdout)["hookSpecificOutput"]
+    if "updatedInput" in fuori and "permissionDecision" not in fuori:  # MC537: il controllo corregge invece di fermare
+        resto = {k: v for k, v in ingresso.items() if k != "limit"}
+        return f"gira {fuori['updatedInput'].pop('limit', None)}" + ("" if fuori["updatedInput"] == resto else " PERSI CAMPI")
     MOTIVO[0] = json.loads(r.stdout)["hookSpecificOutput"].get("permissionDecisionReason") or ""
     return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"]
 
@@ -93,8 +97,8 @@ BASH = [
 ]
 ALTRI = [
     ("mcp__claude-code-remote__list_sessions", {"limit": 10}, "passa"),
-    ("mcp__claude-code-remote__list_sessions", {"limit": 20}, "deny"),
-    ("mcp__claude-code-remote__list_sessions", {}, "deny"),
+    ("mcp__claude-code-remote__list_sessions", {"limit": 20}, "gira 10"),
+    ("mcp__claude-code-remote__list_sessions", {}, "gira 10"),
     ("mcp__claude-code-remote__add_repo", REPO, "passa"),
     ("mcp__claude-code-remote__add_repo", {"owner": "esempio-estraneo", "repo": "altro-repo", "access": "read"}, "ask"),
     ("mcp__claude-code-remote__add_repo", {"owner": "esempio-estraneo", "repo": "altro-repo"}, "ask"),  # C511 p.16
@@ -182,9 +186,9 @@ for nome, ingresso, atteso in ALTRI:
         MANCATE.append((nome, ingresso, atteso, avuto, f"{nome} {ingresso}: atteso {atteso}, avuto {avuto}", MOTIVO[0]))
 # list_sessions: mai oltre 10 (E23; erano 4 fino al 31/12: oggi una riga pesa circa 700 caratteri e con 4 servivano due o tre giri), nemmeno da un mod: il pannello «Sessioni» non c'è più (Mario 25/12).
 MOD = [
-    ({"limit": 100, "mine": True}, "toolu_plugin_ff20d20e103c447791d889452f50783d", "deny"),
-    ({"limit": 100, "mine": True}, "toolu_016qodH1cqffX2WNA3PGPSu6", "deny"),
-    ({"limit": 11}, "toolu_01plugin_finto", "deny"),
+    ({"limit": 100, "mine": True}, "toolu_plugin_ff20d20e103c447791d889452f50783d", "gira 10"),
+    ({"limit": 100, "mine": True}, "toolu_016qodH1cqffX2WNA3PGPSu6", "gira 10"),
+    ({"limit": 11}, "toolu_01plugin_finto", "gira 10"),
     ({"limit": 4}, "toolu_016qodH1cqffX2WNA3PGPSu6", "passa"),
 ]
 for ingresso, uso, atteso in MOD:

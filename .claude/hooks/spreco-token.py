@@ -3,10 +3,10 @@
 account, sessione, per qualsiasi situazione, e me lo segnali se vedi anomalie; la regola stessa non deve sprecare token»).
 
 Costa zero token finché va tutto bene: è un programma, legge la trascrizione e parla SOLO con un'anomalia (una riga).
+Spreco = token buttati (giro a vuoto, uscita enorme, account che spende più del solito), non un lavoro lungo: i turni lunghi li ordina Mario
+(02/01: 7 avvisi su 8 dicevano solo «molti token in un turno» dopo un suo «vai avanti da solo»).
   spreco-token.py inizio (UserPromptSubmit): anomalie del turno prima, non ancora dette → UNA riga di contesto
-                         («dillo a Mario in una riga»); poi azzera i contatori del turno. Con l'interruttore
-                         "avviso_telefono" (C10 B4): l'ultimo messaggio aveva ❓ DOMANDE o 👉 DA FARE TU dopo più
-                         di TELEFONO caratteri → un richiamo, una volta al giorno, nessun blocco.
+                         («dillo a Mario in una riga»); poi azzera i contatori del turno.
   spreco-token.py tool   (PostToolUse e PostToolUseFailure: il primo i comandi falliti non li vede): stesso comando con lo
                          stesso esito RIPETUTO volte nel turno → una riga subito («fermati e cambia strada»), una volta sola
                          per giro. Sei push riusciti non sono un giro a vuoto: l'esito cambia. Con l'interruttore
@@ -43,13 +43,8 @@ except ImportError:  # kit installato a metà: il guasto si vede dentro main, ch
 # Tetti (regolabili qui; tutti in token, tranne dove detto)
 USCITA_KB = 40            # un esito di strumento più grande (≈ 12k token)
 RIPETUTO = 3              # stesso comando con lo stesso esito, nello stesso turno: dopo 2 tentativi uguali si cambia strada
-CRESCITA_TURNO = 100_000  # contesto cresciuto in un turno solo
-AVVIO = 130_000           # contesto dopo le letture d'avvio (prime AVVIO_CHIAMATE chiamate del primo turno)
-# C469 A10: le letture d'avvio (CLAUDE, ERRORI, lavoro in corso, messaggi) stanno nelle prime ~12 chiamate; prima si misurava la
-# fine del primo turno e una sessione che lavora tutta in un turno solo passava per «avvio pesante».
+# Costo dell'avvio nei totali: le letture d'avvio (CLAUDE, ERRORI, lavoro in corso, messaggi) stanno nelle prime ~12 chiamate (C469 A10)
 AVVIO_CHIAMATE = 12
-USCITA_TURNO = 25_000     # token scritti da Claude in un turno
-USCITA_DA_SOLO = 100_000  # lo stesso col modo «da solo» acceso: Mario ha chiesto turni lunghi (C19, 22/12: 27 avvisi in un giorno)
 AIUTANTI = 3              # aiutanti (Agent) lanciati in un turno
 SCADUTA = 50_000          # C455: una chiamata che riscrive più di tanto nella memoria veloce = memoria scaduta (~1 ora di
                           # silenzio): il contesto intero si riscrive a ×2 l'ingresso invece di essere letto a ×0,05 (C497; il `peso` lo conta ancora 1,25). Solo contata nel totale, mai detta.
@@ -61,7 +56,7 @@ RIPETUTI_CALO = 0.5       # ultimi 2 giorni sotto metà della media dei giorni p
 CODICE_RIPETUTI = 'Mod Claude 12/12'
 MECCANICA_FILA = 5        # C10 B2: letture o comandi di fila con Fable prima di dirlo (una volta nel turno)
 SCRIVE = ('Edit', 'Write', 'NotebookEdit')  # scrivere un file non conta (e rompe la fila, come ogni altro strumento)
-TELEFONO = 400            # C10 B4: caratteri prima di ❓ DOMANDE o 👉 DA FARE TU oltre cui il richiamo (una volta al giorno)
+
 
 
 
@@ -323,32 +318,13 @@ def nome_motore(modello):
     return next((n for n in ('fable', 'opus', 'sonnet', 'haiku') if n in m), '')
 
 
-def da_solo_acceso(dati):
-    """Il modo «da solo» di questa chat è acceso? (da-solo.py). Nel dubbio no: si avvisa come prima."""
-    try:
-        s = importlib.util.spec_from_file_location('da_solo', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'da-solo.py'))
-        m = importlib.util.module_from_spec(s)
-        s.loader.exec_module(m)
-        return m.acceso_ora(dict(dati, cwd=progetto()))
-    except Exception:
-        return False
-
-
-def anomalie(c, da_solo=False):
+def anomalie(c):
     a = []
     if c['grandi']:
         a.append(f"{len(c['grandi'])} uscite di strumento enormi ({max(c['grandi'])} KB la più grande): leggere a pezzi (grep -n, sed -n)")
     if c['ripetuti']:
         nome = c['ripetuti'][0].split('{', 1)[0][:30]
         a.append(f"stesso comando con lo stesso esito {RIPETUTO}+ volte ({nome}): giro a vuoto")
-    avvio = c.get('ctx_avvio', c['ctx_fine'])
-    crescita = c['ctx_fine'] - (avvio if c['primo_turno'] else c['ctx_prima'])
-    if c['primo_turno'] and avvio > AVVIO:
-        a.append(f"avvio pesante: {avvio // 1000}k token dopo le letture d'avvio (tetto {AVVIO // 1000}k)")
-    elif crescita > CRESCITA_TURNO and not da_solo:  # da solo il contesto cresce fino al riassunto: è il lavoro
-        a.append(f"un turno ha aggiunto {crescita // 1000}k token al contesto")
-    if c['uscita'] > (USCITA_DA_SOLO if da_solo else USCITA_TURNO):
-        a.append(f"{c['uscita'] // 1000}k token scritti in un turno")
     if c['aiutanti'] > AIUTANTI:
         a.append(f"{c['aiutanti']} aiutanti in un turno")
     return a
@@ -569,7 +545,7 @@ def fine(dati):
         return 0
     c = conti_turno(tutte, inizio)
     c['strumenti_nuovi'] = strumenti_nuovi(tutte)
-    nuove = anomalie(c, da_solo_acceso(dati))
+    nuove = anomalie(c)
     st = leggi_stato(dati)
     if nuove:
         st['da_dire'] = (st.get('da_dire') or []) + nuove
@@ -600,66 +576,16 @@ def motore_adesso(dati):
     return ''
 
 
-def ultimo_messaggio(dati):
-    """Il testo dell'ultimo messaggio della chat a Mario: l'ultima risposta con del testo nella coda del registro
-    (il testo a metà turno viene prima); '' se non si trova."""
-    try:
-        with open(dati.get('transcript_path') or '', 'rb') as f:
-            f.seek(max(0, os.path.getsize(f.name) - 1_000_000))
-            righe = f.read().decode('utf-8', 'ignore').splitlines()
-    except Exception:
-        return ''
-    for r in reversed(righe):
-        if '"assistant"' not in r:
-            continue
-        try:
-            d = json.loads(r)
-        except Exception:
-            continue
-        c = (d.get('message') or {}).get('content') if isinstance(d, dict) else None
-        if d.get('type') != 'assistant' or d.get('isSidechain') or not isinstance(c, list):
-            continue
-        testo = '\n'.join(str(b.get('text') or '') for b in c if isinstance(b, dict) and b.get('type') == 'text')
-        if testo.strip():
-            return testo
-    return ''
-
-
-def avviso_telefono(dati, detto):
-    """C10 B4: risposte a misura di telefono. Solo un richiamo al turno dopo, una volta al giorno, nessun blocco:
-    l'ultimo messaggio aveva ❓ DOMANDE o 👉 DA FARE TU dopo più di TELEFONO caratteri. Senza nessuno dei due blocchi
-    non scatta mai, per quanto lungo (uno studio si legge con calma). `detto` = il giorno dell'ultimo richiamo."""
-    if detto == oggi() or not acceso('avviso_telefono'):
-        return ''
-    testo = ultimo_messaggio(dati)
-    pezzi = messaggio.blocchi(testo)
-    dove = next((i for i, (nome, _) in enumerate(pezzi) if nome in ('domande', 'passi')), 0)
-    n = len('\n'.join(t for _, t in pezzi[:dove]).strip())
-    if n <= TELEFONO:
-        return ''
-    return (f'A MISURA DI TELEFONO (C10 B4): nel tuo ultimo messaggio, domanda dopo {n} caratteri (misura: {TELEFONO}). '
-            'Con ❓ DOMANDE o 👉 DA FARE TU: prima il risultato in 2 righe e la domanda, i dettagli dopo la risposta. '
-            'È solo un richiamo, una volta al giorno.')
-
-
 def inizio(dati):
     st = leggi_stato(dati)
     da_dire = st.get('da_dire') or []
-    righe = []
-    telefono = st.get('telefono') or ''
-    riga = avviso_telefono(dati, telefono)
-    if riga:
-        telefono = oggi()
-        righe.append(riga)
     if da_dire:
-        righe.append(f'SPRECO TOKEN ({CODICE}): ' + '; '.join(dict.fromkeys(da_dire))[:400] + '. Dillo a Mario in '
-                     'UNA riga in «⚠️ ATTENZIONE» (cosa, quanto, perché) e da ora lavora nel modo che costa meno; niente altro.')
-    if righe:
-        contesto('UserPromptSubmit', ' '.join(righe))
+        contesto('UserPromptSubmit', f'SPRECO TOKEN ({CODICE}): ' + '; '.join(dict.fromkeys(da_dire))[:400] + '. Dillo a Mario in '
+                 'UNA riga in «⚠️ ATTENZIONE» (cosa, quanto, perché) e da ora lavora nel modo che costa meno; niente altro.')
     # Risparmio 18: i blocchi già contati restano (azzerati, a ogni turno nuovo si ricontavano tutti)
     # «contato»: fin dove il registro è già nei totali. Al primo messaggio di una chat, o in un contenitore nuovo: fin qui
     scrivi_stato(dati, {'chiamate': {}, 'detti': [], 'contato': st.get('contato', lungo(dati.get('transcript_path') or '')),
-                        'blocchi_visti': st.get('blocchi_visti') or [], 'telefono': telefono})
+                        'blocchi_visti': st.get('blocchi_visti') or []})
     return 0
 
 
@@ -916,7 +842,7 @@ def conti_avvio(_dati):
                              + f", l'ultima {'l' + chr(39) if ultima_b[n][8:] in ('08', '11') else 'il '}{ultima_b[n][8:]}/{ultima_b[n][5:7]}" for v, n in spesso)
         testo.append(f'ERRORI CHE SI RIPETONO ({CODICE_RIPETUTI}): negli ultimi 7 giorni i controlli hanno fermato la chat '
                      f'sempre per lo stesso motivo: {elenco_r}. Per ognuno la causa vera (spesso un conflitto fra regole '
-                     'o un controllo che blocca a vuoto: si corregge quello, non si aggiunge una regola) e la difesa in '
+                     'o un controllo che blocca a vuoto: si corregge o si toglie quello, non si aggiunge una regola) in '
                      'docs/ERRORI.md; una riga a Mario nel primo messaggio, con l\'effetto (turni rifatti, token).')
         try:
             if not a_mano():

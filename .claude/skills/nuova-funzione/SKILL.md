@@ -45,7 +45,7 @@ Per ogni voce: va bene / manca / proposta. Le correzioni ovvie le faccio e le di
 - **Prove nel browser:** `tests/e2e/<zona>.spec.js` per il percorso vero (tocco → risultato, anche sul telefono dell'altro; skill `e2e-testing` del progetto, se c'è).
 - **Novità della versione:** riga in «In arrivo» dello storico (skill `versioni`).
 - **Documenti:** `docs/APP.md` (come funziona) e `docs/DA-FARE.md` (nello stesso commit).
-- **Aspetto:** se cambia, foto prima/dopo e ok di Mario (skill `foto`, `design-system`, `accessibility`).
+- **Aspetto:** se cambia, foto prima/dopo e ok di Mario (skill `foto`; `design-system` e `accessibility` del progetto, se ci sono).
 - **Zona dell'altra chat** (`docs/CHI-FA-COSA.md`): prima la riga lì e l'avviso.
 
 ## 3. Prima di dire «fatto»

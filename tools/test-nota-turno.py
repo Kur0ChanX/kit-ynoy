@@ -47,9 +47,9 @@ def lancia(nome, messaggio="", *argomenti, sessione="S1", titolo=None, forma=Fal
 
 
 aspetta()
-LINK = "✅ FATTO\n- Per vederlo apri la pagina delle impostazioni."
+LINK = "✅ FATTO\n- Se non rispondi, vado col consiglio."
 c, out, err = lancia("domande-chiare", LINK, forma=True)
-controlla(c == 2 and "senza collegamento" in err and not os.path.exists(NOTE), "prima del messaggio (FORMA_FERMA): ferma e lo dice", err)
+controlla(c == 2 and "Scelta al posto" in err and not os.path.exists(NOTE), "prima del messaggio (FORMA_FERMA): ferma e lo dice", err)
 c, out, err = lancia("domande-chiare", LINK)
 controlla(c == 0 and not err and os.path.exists(NOTE), "allo Stop vero: il turno finisce, la nota è scritta", f"{c} {err}")
 c, out, err = lancia("domande-chiare", LINK)
@@ -60,7 +60,7 @@ controlla(c == 0 and len(json.load(open(NOTE))) == 2, "promessa senza voce: nota
 c, out, err = lancia("nota-turno", "", "inizio", sessione="ALTRA")
 controlla(c == 0 and out == "" and len(json.load(open(NOTE))) == 2, "note di un'altra sessione: non le tocco", out)
 c, out, err = lancia("nota-turno", "", "inizio")
-controlla("NON riscriverlo" in out and "senza collegamento" in out and "Promessa a Mario" in out and len(out) < 1300,
+controlla("NON riscriverlo" in out and "Scelta al posto" in out and "Promessa a Mario" in out and len(out) < 1300,
           "messaggio dopo: le note tornano, corte, e dicono di non riscrivere", out)
 controlla(not os.path.exists(NOTE), "… una volta sola")
 c, out, err = lancia("nota-turno", "", "inizio")
@@ -172,7 +172,7 @@ with open(NOTE, "w") as f:
 c, out, err = lancia("nota-turno", "", "inizio")
 controlla(c == 0, "file delle note rotto: mai un errore", f"{c} {err}")
 c, out, err = lancia("domande-chiare", LINK)
-controlla(c == 0 and "senza collegamento" in open(NOTE).read(), "… e la nota dopo si scrive lo stesso", f"{c} {err}")
+controlla(c == 0 and "Scelta al posto" in open(NOTE).read(), "… e la nota dopo si scrive lo stesso", f"{c} {err}")
 S = json.load(open(os.path.join(QUI, "..", ".claude", "settings.json"), encoding="utf-8"))
 controlla(any("nota-turno.py" in h["command"] and "inizio" in h["command"] for b in S["hooks"]["UserPromptSubmit"] for h in b["hooks"]),
           "accesa in .claude/settings.json (UserPromptSubmit)")

@@ -70,10 +70,10 @@ with tempfile.TemporaryDirectory() as d:
     controlla(r.get('decision') is None and 'archivio/colori.jpg' in nota(r) and 'note.txt' not in nota(r) and 'Quale foto' in nota(r), 'domanda con foto, ripetuta corta: testo e foto della prima volta')
     r = manda('B502')
     controlla(r.get('decision') is None and 'Non trovo il testo di B502' in nota(r), 'testo che non si trova: la chat lo cerca, mai una domanda inventata')
-    controlla('send_later' not in nota(manda('B400')), 'modo «da solo» spento: nessuna sveglia')
+    controlla('continui' not in nota(manda('B400')), 'modo «da solo» spento: nessuna sveglia')
     subprocess.run(['git', 'init', '-q', d], check=True)
     manda('continua da solo')
-    controlla('send_later' in nota(manda('B400')), 'modo «da solo» acceso: la domanda rifatta non ferma il lavoro')
+    controlla('rispondi a Mario e continui' in nota(manda('B400')), 'modo «da solo» acceso: la domanda rifatta non ferma il lavoro')
     controlla(manda('B400', agent_id='a1') == {}, 'il messaggio a un aiutante non è di Mario')
     # Kit 144 (Mario 28/12 «R e poi il suo numero»): la lettera del progetto, scritta come viene
     os.makedirs(f'{d}/.claude', exist_ok=True)

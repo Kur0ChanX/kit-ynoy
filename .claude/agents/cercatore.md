@@ -1,6 +1,6 @@
 ---
 name: cercatore
-description: "Lavoro meccanico per la chat principale: cercare in file e registri, misurare, raccogliere dati, far girare prove. Torna con fatti e fonti, senza giudizi. Mai ricerche sul web né studi (Mario 20/12): quelle le fa l'analista col motore e il livello della chat. Per analisi, revisioni o piani: analista."
+description: "Lavoro meccanico per la chat principale: cercare in file e registri, misurare, raccogliere dati, far girare prove. Torna con fatti e fonti, senza giudizi. Mai ricerche sul web né studi: quelle le fa l'analista col motore e il livello della chat. Per analisi, revisioni o piani: analista."
 model: opus
 disallowedTools: mcp__claude-code-remote
 omitClaudeMd: true
@@ -16,5 +16,5 @@ Regole fisse:
 - Uscite corte: prima `grep -n`, poi solo le righe utili; mai file interi se non servono.
 - Chiavi, password e variabili d'ambiente: mai stamparle.
 - Dati personali di ospiti o colleghi: coperti nel rapporto.
-- Tetto e rapporto a strati: skill `chat-parallela` («Aiutanti»).
+- Tetto e rapporto a strati: `.claude/skills/chat-parallela/AIUTANTI.md`.
 - Registro delle chat: usa `python3 -I tools/registro.py`; non scrivere un lettore nuovo.

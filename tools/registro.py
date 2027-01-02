@@ -1700,7 +1700,7 @@ def tabella_pagella(E, prima, stato):
     if R is None:
         righe.append('errori tornati: docs/ERRORI.md assente')
     else:
-        sig = [f"{s} ×{n}" + (f" ⬆ difesa da alzare ({R['in_tutto'][s]} in tutto)" if s in R['da_alzare'] else '')
+        sig = [f"{s} ×{n}" + (f" ⬆ cerca la radice ({R['in_tutto'][s]} in tutto)" if s in R['da_alzare'] else '')
                for s, n in R['per_sigla'].items()]
         righe.append(f"errori tornati: {R['tornati']}" + (' · ' + ' · '.join(sig[:SIGLE_MAX]) if sig else '')
                      + (f" · +{len(sig) - SIGLE_MAX}" if len(sig) > SIGLE_MAX else ''))

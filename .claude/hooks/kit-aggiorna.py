@@ -241,7 +241,11 @@ class Lavoro:
         versioni e nessuno l'ha saputo. Finché DA-UNIRE.txt c'è, dal giorno dopo la chat lo sente una volta al giorno."""
         nato = self.git("log", "-1", "--diff-filter=A", "--format=%ct", "--", DA_UNIRE)[1].strip()
         giorni = int((self.ora() - int(nato)) // GIORNO) if nato.isdigit() else 0
-        if giorni < 1:
+        if giorni < 1:  # Magic Cross 02/01: l'ha trovato un'altra chat dello stesso ramo, qui non lo sapeva nessuno. Una domanda sola: la fa lei
+            n = re.search(r"^# Kit (\d+)", leggi(self.base, DA_UNIRE) or "", re.M)
+            if n and not any(d.startswith(f"domanda:{n[1]}:") for d in self.stato.get("detti") or []):
+                self.dire(f"altra:{n[1]}", f"Kit {n[1]} pronto, non ancora installato: l'ha trovato un'altra chat di questo ramo e la domanda a "
+                                           f"Mario la fa lei ({DA_UNIRE}). Solo per saperlo: se Mario ti chiede del kit nuovo, è questo.")
             return
         righe = [r.strip() for r in (leggi(self.base, DA_UNIRE) or "").splitlines() if r.strip() and not r.startswith("#")]
         suoi = [r.split(" · ")[0].strip() for r in righe if r.endswith("· sì di Mario")]

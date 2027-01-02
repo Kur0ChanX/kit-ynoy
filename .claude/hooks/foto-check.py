@@ -6,21 +6,24 @@ tools/taglia-foto.py (skill `foto`). Le foto delle prove (`fullPage: true`) sono
 E313 (Mario 09/11 19:11 «le foto porter mi sembrano uguali … fai in modo che vedi il cambiamento più chiaro»):
 una foto «prima» e una «dopo» mandate separate si bloccano: si manda UN confronto fatto con
 tools/confronta-foto.py (zona cambiata ingrandita, PRIMA e DOPO con l'etichetta, riquadro rosso).
-E433 (Mario 13/11 «tu guardi le immagini piccole … attenzione ai token»): PreToolUse su Read di un'immagine troppo grande
-→ blocca. E454 (Giri 70, Mario 13/11 20:2x «mettiamo la regola»): il costo di un'immagine sono i PIXEL, non i KB
+E433 (Mario 13/11 «tu guardi le immagini piccole … attenzione ai token»): PreToolUse su Read di un'immagine troppo grande.
+E454 (Giri 70, Mario 13/11 20:2x «mettiamo la regola»): il costo di un'immagine sono i PIXEL, non i KB
 (documentazione Claude «Vision», letta 13/11/2026: ⌈larghezza/28⌉ × ⌈altezza/28⌉ token; misurato nel registro della
-sessione: 1092×1092 px da 22 KB = ~1.500 token). Si blocca sopra TETTO_TOKEN; i KB contano solo se i pixel non si leggono.
+sessione: 1092×1092 px da 22 KB = ~1.500 token). Sopra TETTO_TOKEN la lettura passa a una
+copia da 1000 px fatta dall'hook (MC537); si blocca solo se la copia non riesce. I KB contano solo se i pixel non si leggono.
 B77 (Mario 10/12 «1», C531): una foto NUOVA (non in git o cambiata) fatta DOPO l'ultimo cambio della grafica
 (`file_grafica`: la voce «grafica» di `.claude/progetto.json`, sennò `app/src`, sennò stile e pagine dovunque; ora in cui il file è cambiato sul disco) si blocca se l'ultima misura
 di `tools/allineamenti.mjs` (`.git/allineamenti.json` › `ultima`, la scrivono anche le prove `centrature`) è più vecchia
 di quel cambio. Foto che non è dell'app: «nonapp» nel nome del file.
-Zero dipendenze: legge solo l'intestazione della foto, la grandezza del file e i nomi. Esce 2 (blocca) con il motivo."""
+Legge solo l'intestazione della foto, la grandezza del file e i nomi; la copia piccola la fa `convert`, se c'è. Esce 2 (blocca) con il motivo."""
+import hashlib
 import json
 import os
 import re
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 LARGHEZZA_MIN = 700
@@ -194,6 +197,24 @@ def foto_non_misurate(file, radice):
     return fuori
 
 
+def copia_piccola(p):
+    """→ il percorso di una copia da 1000 px al massimo, fuori dal progetto; '' se non si riesce (allora la lettura si ferma come prima)."""
+    try:
+        cartella = os.path.join(tempfile.gettempdir(), 'foto-piccole')
+        os.makedirs(cartella, exist_ok=True)
+        segno = hashlib.sha1(f'{os.path.realpath(p)} {os.path.getmtime(p)}'.encode()).hexdigest()[:10]
+        nome, tipo = os.path.splitext(os.path.basename(p))
+        copia = os.path.join(cartella, f'{nome[:40]}-{segno}{tipo}')
+        if not os.path.isfile(copia):
+            prova = os.path.join(cartella, f'{segno}-{os.getpid()}{tipo}')  # due letture insieme: nessuna vede una copia a metà
+            subprocess.run(['convert', p, '-auto-orient', '-resize', '1000x1000>', prova], capture_output=True, timeout=8, check=True)
+            os.replace(prova, copia)
+        m = misura(copia)
+        return copia if m and token_immagine(*m) <= TETTO_TOKEN else ''
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
 def main():
     try:
         dati = json.load(sys.stdin)
@@ -208,6 +229,13 @@ def main():
         if m:
             t = token_immagine(*m)
             if t > TETTO_TOKEN:
+                piccola = copia_piccola(p)
+                if piccola:  # la risposta giusta è una sola: la fa l'hook, senza fermare (MC537)
+                    print(json.dumps({'hookSpecificOutput': {
+                        'hookEventName': 'PreToolUse', 'updatedInput': {**entrata, 'file_path': piccola},
+                        'additionalContext': f'Foto grande ({m[0]}×{m[1]}): leggi una copia ridotta a 1000 px. Per un dettaglio ritaglia '
+                                             f'l\'originale: {p}'}}, ensure_ascii=False))
+                    return 0
                 print(f'IMMAGINE TROPPO GRANDE DA LEGGERE (E454): {os.path.basename(p)} è {m[0]}×{m[1]} px = ~{t} token, '
                       f'il tetto è {TETTO_TOKEN} (contano i pixel, non i KB). Fai una copia nella scratchpad: '
                       'convert <foto> -resize 1000x1000 <copia.jpg> e leggi quella. A Mario le foto buone con lo strumento dei file.',

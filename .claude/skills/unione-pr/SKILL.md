@@ -23,7 +23,7 @@ description: "Usala per unire (squash) da sola una PR verso main quando il giro 
 1. `merge_pull_request` (senza quello strumento: `gh api -X PUT repos/{owner}/{repo}/pulls/N/merge -f merge_method=squash -f commit_title=… -f commit_message=…`, stessa guardia) con metodo `squash`, `commit_title` = titolo della PR con « (#N)» e `commit_message` corto scritto da me (cosa cambia per chi usa l'app). Mai il messaggio di base: GitHub incolla i messaggi di TUTTI i commit e un «[skip ci]» di un commit di documenti ferma i workflow del push su `main`, pubblicazione compresa (E132, v62). La guardia blocca l'unione senza `commit_message` o con «[skip ci]».
 2. Controllo che la pubblicazione sia partita: `gh api "repos/{owner}/{repo}/actions/runs?head_sha=<sha di main>" --jq .total_count` > 0 dopo ~20 s. Se 0: `gh workflow run pubblica-app.yml --ref main` (e `firebase-regole.yml` / `cloudflare-worker.yml` se la PR tocca i loro file). Poi aspetto la fine in sottofondo e controllo il sito vero prima di dire «online».
 3. SUBITO, prima di ogni altra modifica o commit: `git fetch origin main && git merge origin/main`, poi push del ramo di lavoro. Perché: un commit fatto prima del merge fa tornare righe già tolte e crea conflitti (E31).
-4. Conflitti: mi fermo e li spiego a Mario.
+4. Conflitti: capisco le due parti, li risolvo tenendole tutte e due e rifaccio le prove; se una si perderebbe, mi fermo e li spiego a Mario.
 
 ## Intoppi noti
 - «unrelated histories»: il contenitore ha la storia corta. Prima `git fetch --unshallow origin`, poi il merge normale (E19). Mai `--allow-unrelated-histories`.

@@ -45,7 +45,7 @@ TUTTO = 9  # secondi al massimo per tutti gli hook insieme (tetto del pre-volo: 
 # Hook dello Stop che guardano il testo del messaggio finale: girano qui.
 DENTRO = {
     'lingua-check': 'messaggio in inglese',
-    'domande-chiare': '📌, scelte «1 · … · 2 · …», sigle, «A cosa serve» del 👉, link, scelte al posto di Mario, '
+    'domande-chiare': '📌, scelte «1 · … · 2 · …», sigle, scelte al posto di Mario, '
                       'domanda ripetuta, foto e video della domanda',
     'titolo-giallo': 'con ❓/👉/🔎 nel testo: titolo dato nel turno, la sua riga in «0. Aspetta Mario», 🛑, « ❓N»',
     'promesse': 'promesse al futuro senza voce 👁 in Da fare',
@@ -59,10 +59,9 @@ FUORI = {
     'nastro-check': 'unione di una PR nel turno: nastro e notifica',
     'foto-chieste': 'foto nei commit della sessione e righe di oggi senza «📮» (git; la riga la scrive tools/domanda.py)',
     'nota-turno': 'ricorda il fondo già mostrato e annota i doppioni, non ferma mai (prima: tools/fine-turno.py, «GIÀ DETTO»)',
-    'turno-breve': 'azzera il tempo del turno, non ferma mai',
     'spreco-token': 'conti dei token del turno, non ferma mai',
     'soglia-riassunto': 'contesto pieno e riassunto (registro, contatori)',
-    'da-solo': 'modo «da solo»: sveglia prima del messaggio (registro, memoria della sessione)',
+    'da-solo': 'modo «da solo»: c\'è ancora lavoro libero nel piano (registro, memoria della sessione)',
     'kit-aggiorna': 'aggiorna il kit in sottofondo (rete, git), non guarda il testo e non ferma mai',
 }
 HOOK = re.compile(r'\.claude/hooks/([\w.-]+)\.py')
