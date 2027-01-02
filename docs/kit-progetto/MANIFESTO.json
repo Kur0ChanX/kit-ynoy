@@ -1,5 +1,5 @@
 {
- "impronta": "62620228",
+ "impronta": "c96a29a7",
  "file": [
   {
    "percorso": ".claude/agents/analista.md",
@@ -81,7 +81,7 @@
   },
   {
    "percorso": ".claude/hooks/domande-chiare.py",
-   "sha256": "2f2c757213090b06c6b3a747a91c9041dc6624ba00854217ad67730cfe61e1b8",
+   "sha256": "f591ffd12e1792cf6b574027d2bef3abf9443c4b4cf5146f3070e97013e85fe3",
    "tipo": "uguale",
    "da": ".claude/hooks/domande-chiare.py"
   },
@@ -135,7 +135,7 @@
   },
   {
    "percorso": ".claude/hooks/guardia.py",
-   "sha256": "12e7a59edff471ff856249cc3e40adfdc2f0e425be551df158d5d71a6c68f9aa",
+   "sha256": "ee7ba6cbf2d56c5d4973fa61b0ac9e4cd28a5189c7a2a14ff7df13db5ac63ddb",
    "tipo": "uguale",
    "da": ".claude/hooks/guardia.py"
   },
@@ -309,7 +309,7 @@
   },
   {
    "percorso": ".claude/settings.json",
-   "sha256": "9bbd157b4b2e5ec4dca955f80251116fbc70d42383d3402e9f343723234936a5",
+   "sha256": "028c72159eed7db5a821071312f768c7d154d433bfc6bd31140d5c840e684e4c",
    "tipo": "modello",
    "da": "casa/modelli/.claude/settings.json.modello"
   },
@@ -327,7 +327,7 @@
   },
   {
    "percorso": ".claude/skills/chat-parallela/SKILL.md",
-   "sha256": "b9364f87551b9dceb9df43a2f8465cf20798772013ccab511617ac748c6483e5",
+   "sha256": "1fb89825507086de1b384a004ae45f4e87fa70a00d779c36385208422d0dfc84",
    "tipo": "uguale",
    "da": ".claude/skills/chat-parallela/SKILL.md"
   },
@@ -531,13 +531,13 @@
   },
   {
    "percorso": "docs/kit-progetto/REGOLE.md",
-   "sha256": "eb18c7c6e70aa4ca54c1bc09cf905907a1ed827a4bf66541e9d02af76ed9b012",
+   "sha256": "768e7a6a9d7757d4f252cde7421ea13dcb84c6c223a31957f0265a40ca1aad33",
    "tipo": "uguale",
    "da": "docs/kit-progetto/REGOLE.md"
   },
   {
    "percorso": "docs/kit-progetto/VERSIONE",
-   "sha256": "a434aec7feba018272d013518b5d9c3e26a6af4c8cd10294fcea31839227cea0",
+   "sha256": "b0e45b9c130f2ac853b7cdefb9526c1059904d17a13c8c693a5976e115bd4ec0",
    "tipo": "uguale",
    "da": "docs/kit-progetto/VERSIONE"
   },
@@ -891,7 +891,7 @@
   },
   {
    "percorso": "tools/test-guardia.py",
-   "sha256": "5f0bc2867349a20624c88c46a60426d25d7c3924eaf0962f5cdc64e0f7d56dcc",
+   "sha256": "c1095f5b1a761fc050a09a5384573ea4e8fd1f516a65ef167aaa8a00f6f90a5d",
    "tipo": "uguale",
    "da": "tools/test-guardia.py"
   },
@@ -1101,7 +1101,7 @@
   },
   {
    "percorso": "tools/test-risposte-dovute.py",
-   "sha256": "ef1631b2654fdc06df4a46d421cba8eb0391993534e574e657a7997abc94a1d8",
+   "sha256": "6aa82b9cf133ec8825ceccb66d06bc4bf03035757ce57583079b0e1e99068a50",
    "tipo": "uguale",
    "da": "tools/test-risposte-dovute.py"
   },
