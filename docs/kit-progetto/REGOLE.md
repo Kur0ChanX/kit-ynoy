@@ -1,4 +1,4 @@
-# Regole di lavoro · Kit 152 · 02/01/2027
+# Regole di lavoro · Kit 153 · 02/01/2027
 
 Importate dal `CLAUDE.md` del progetto, che nei dettagli vince. Due livelli: qui le regole corte, a parole intere, sempre caricate; il «come» (passi, esempi) nelle skill indicate con «→», lette dal file prima di quel lavoro (con lo strumento Skill restano in chat per sempre).
 🔒 = regola bloccata: non la cambio, ammorbidisco o tolgo senza il consenso esplicito di Mario.
