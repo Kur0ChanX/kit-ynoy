@@ -5,7 +5,9 @@ Il piano vive in `docs/lavori-in-corso/<C>.md`, nell'ultimo blocco `## Piano`. I
 `Sigillo: <impronta> · Fable · gg/mm hh:mm · base <commit> · N passi (M 🧠, K 💎)`. L'impronta guarda solo le parti
 pensate da Fable: non le spunte, il titolo, il Diario, «❓ Per Fable» e il Collaudo.
 Comandi a mano (`python3 -I .claude/hooks/piano.py <modo> <file>`):
-  pronto <file>     controlla la forma e mette il sigillo (solo Fable: con un altro motore il comando è negato)
+  modello           stampa le sezioni del piano, da copiare nel file del lavoro
+  pronto <file>     controlla la consegna e mette il sigillo (solo Fable: con un altro motore il comando è negato). Mario 02/01: Fable
+                    si ferma «solo se ha fatto tutto»: niente 💎 aperti, e ogni passo per Opus ha cambio esatto, prova e fine
   controlla <file>  0 = sigillo valido · 1 = ROTTO · 2 = senza sigillo
   diamanti          i passi 💎 aperti di tutti i piani in docs/lavori-in-corso/ (C22): li stampa anche `inizio`, una volta,
                     quando il motore della chat diventa Fable
@@ -18,6 +20,7 @@ Stato in `.git/piano-pronto-<sessione>.json` e `.git/piano-diamanti-<sessione>.j
 Prova: python3 -I tools/test-piano.py
 """
 import datetime as dt
+import glob
 import hashlib
 import importlib.util
 import json
@@ -36,18 +39,37 @@ except ImportError:  # kit installato a metà: il guasto si vede dentro main, ch
 
 APERTE = ('diario', 'per fable', 'collaudo')
 SIGILLO = re.compile(r'^Sigillo: ([0-9a-f]{12})\b')
-SEZIONI = ('parole di mario', 'già deciso', 'non toccare', 'pensieri difficili', 'dritte', 'passi', 'domande per mario',
-           'strade scartate', 'diario', 'per fable', 'collaudo')
+SEZIONI = ('parole di mario', 'già deciso', 'scelte difficili', 'dritte', 'passi', 'diario')
+PRIMA_ERA = {'scelte difficili': 'pensieri difficili'}  # i piani scritti prima del 02/01 tengono il nome vecchio
 SEGNI = ('🧠', '🔧', '💎')
 SPUNTA = re.compile(r'^- \[([ xX])\] ')
 # Solo il comando vero (python … piano.py pronto): «piano.py: pronto» in un messaggio di commit fermava il commit (Giri 57).
-PRONTO_CMD = re.compile(r'\bpython3?\b[^\n;&|]*?piano\.py["\']?\s+pronto\b')
+# Dal 02/01 anche la riga citata in un testo (fra apici inversi) non conta: scrivere la skill che la spiega era negato.
+PRONTO_CMD = re.compile(r'(?m)(?:^|[;&|(]|\bthen\b|\bdo\b)\s*(?:\w+=\S*\s+)*(?:timeout\s+\S+\s+)?\S*\bpython3?\b[^\n;&|]*?piano\.py["\']?\s+pronto\b')
 CARTELLA = 'docs/lavori-in-corso/'
 SCELTA_FABLE = ('vai con fable', 'continua con fable', 'resta fable', 'eseguilo tu', 'fable vai')
 # 15/12 (C10): «Fable vai e quanto manca al completamento di tutto?» è un ordine e poi una domanda su altro. La scelta
 # vale anche con un «?» se sta in testa ed è chiusa da un segno o da «e», «poi», «ma»; «vai con Fable?» e
 # «vai con Fable quanto costa?» restano domande.
 ORDINE_POI_DOMANDA = re.compile(r'\s*(?:' + '|'.join(map(re.escape, SCELTA_FABLE)) + r')\s*(?:[,.;:!]|(?:e|poi|ma)\b)')
+# C22 (02/01): in un messaggio lungo l'ordine vale se apre una sua frase, senza «?» («… per questa chat. Vai con Fable fino in fondo»).
+ORDINE_IN_TESTA = re.compile(r'(?:^|[.!;:\n])\s*(?:[-*]\s*)?(?:(?:ok|sì|si|allora|quindi|poi|bene)\b[,\s]*)?(?:tu\s+)?'
+                             r'(?:vai|continu[ai]|rest[ai]|prosegu[ei])\s+(?:avanti\s+)?(?:(?:con|su)\s+)?fable\b[^.!?\n]*(?![^.!?\n]|\?)')
+MODELLO = '''## Piano «titolo» (Fable, gg/mm hh:mm) · Stato: in corso · Primo passo aperto: A2
+Sigillo: (lo scrive `piano.py pronto`)
+Lettura a freddo: gg/mm · N dubbi, risposti
+### Parole di Mario (intere)
+### Già deciso (una riga di perché ciascuna, anche le strade scartate): Opus non le riapre
+### Scelte difficili (- [x] tema · decisione e perché, oppure «non serve: perché»)
+- [ ] cosa vuole davvero Mario
+- [ ] casi limite: doppioni, annulla, senza rete, due persone, il giorno dopo, errori
+- [ ] dati, soldi, accessi
+- [ ] causa vera dei difetti, provata
+### Dritte per Opus (trappole, file da non toccare, «se succede X → fai Y»)
+### Passi (in ordine; uno = un commit; 💎 difficile, lo fa Fable · 🔧 facile e già impostato, lo fa Opus)
+- [ ] 💎 A1 · cosa · `file` · perché: … · prova: `comando` · fatto quando: …
+- [ ] 🔧 A2 · cosa · `file:riga` · cambio: testo esatto, prima → dopo · prova: `comando` · fatto quando: …
+### Diario dell'esecuzione (una riga per passo: commit, esito, cosa ho adattato e perché, dubbi ❓)'''
 BASE = re.compile(r' · base ([0-9a-f]{7,40}) · ')
 PERCORSI = re.compile(r'[\w.-]+(?:/[\w.-]+)+\.\w{1,5}')  # un percorso scritto nel piano: almeno una «/» e l'estensione
 FUORI_PIANO = ('docs/', 'archivio/')  # carte e foto cambiano sempre: non sono «file del piano»
@@ -134,13 +156,6 @@ def lista_passi(righe):
     return tutti
 
 
-def dipendenze(passo, nomi):
-    m = re.search(r'dipende da:(.*?)(?: · |$)', passo['testo'])
-    if not m:
-        return []
-    return [n for n in nomi if n and re.search(r'(?<!\w)' + re.escape(n) + r'(?!\w)', m.group(1))]
-
-
 def primo_dal_titolo(righe):
     m = re.search(r'Primo passo aperto: (\S+)', righe[0] if righe else '')
     return m.group(1) if m else ''
@@ -152,10 +167,9 @@ def errori_forma(righe):
     errori = []
     titoli = [r.lower() for r in righe if r.startswith('### ')]
     for k in SEZIONI:
-        if not any(k in t for t in titoli):
+        if not any(k in t or PRIMA_ERA.get(k, k) in t for t in titoli):
             errori.append(f'manca la sottosezione «### …» con «{k}» nel titolo')
     tutti = lista_passi(righe)
-    nomi = [p['nome'] for p in tutti]
     aperti = {p['nome'] for p in tutti if not p['fatto']}
     if not tutti:
         errori.append('nessun passo in «### Passi»')
@@ -166,8 +180,11 @@ def errori_forma(righe):
             continue
         if p['segno'] == '💎' and 'perché:' not in p['testo']:
             errori.append(f'passo 💎 {chi} senza «perché:»')
-        if p['segno'] == '💎' and not p['fatto'] and not (set(dipendenze(p, nomi)) & aperti):
-            errori.append(f'passo 💎 {chi} aperto che non aspetta nessun passo aperto: lo esegue Fable prima del sigillo')
+        if p['segno'] == '💎' and not p['fatto']:
+            errori.append(f'passo 💎 {chi} ancora aperto: è difficile, lo fai tu prima di fermarti (coi passi da cui dipende)')
+            continue
+        if not p['fatto'] and 'cambio:' not in p['testo']:
+            errori.append(f'passo {chi} senza «cambio:»: a Opus si dà il cambio esatto, niente da decidere')
         if not p['fatto'] and ('prova:' not in p['testo'] or 'fatto quando:' not in p['testo']):
             errori.append(f'passo aperto {chi} senza «prova:» o senza «fatto quando:»')
     primo = primo_dal_titolo(righe)
@@ -178,8 +195,8 @@ def errori_forma(righe):
     stato = righe[0].split('Stato:', 1)
     if len(stato) == 2 and 'in corso' in stato[1].lower():
         errori.append('nel titolo, dopo «Stato:», c\'è «in corso»')
-    if any(r.startswith('- [ ]') for r in sezione(righe, 'pensieri difficili')):
-        errori.append('in «Pensieri difficili» c\'è ancora una riga «- [ ]»')
+    if any(r.startswith('- [ ]') for k in ('scelte difficili', 'pensieri difficili') for r in sezione(righe, k)):
+        errori.append('in «Scelte difficili» c\'è ancora una riga «- [ ]»')
     if not any(r.startswith('Lettura a freddo:') for r in righe):
         errori.append('manca la riga «Lettura a freddo: …»')
     return errori
@@ -291,11 +308,23 @@ def avviso_base(righe, percorso):
         return ''
     elenco = ', '.join(cambiati[:6]) + (f' e altri {len(cambiati) - 6}' if len(cambiati) > 6 else '')
     return (f'⚠️ E500: {len(cambiati)} file nominati dal piano sono cambiati dalla base del sigillo ({base}): {elenco}. '
-            f'Prima del primo passo guardali (`git diff {base}..HEAD -- <file>`): se toccano un passo, riga in '
-            '«❓ Per Fable» e Fable risigilla; sennò una riga nel Diario e avanti.')
+            f'Prima del primo passo guardali (`git diff {base}..HEAD -- <file>`): se toccano un passo, adattalo '
+            'e scrivilo nel Diario; sennò avanti.')
 
 
 # ---------- comandi a mano ----------
+
+def senza_esito():
+    """→ i messaggi che Mario ha scritto in questa chat e che nel registro delle richieste non hanno un esito."""
+    programma = os.path.join(progetto(), 'tools', 'richieste.py')
+    if not os.path.isfile(programma):
+        return []
+    try:
+        r = subprocess.run([sys.executable, '-I', programma, 'mancano'], cwd=progetto(), capture_output=True, text=True, errors='replace', timeout=30)
+    except Exception:  # noqa: BLE001  (registro che non risponde: il resto del controllo vale lo stesso)
+        return []
+    return [x for x in r.stdout.splitlines() if x.strip() and ' (chat ' not in x.split(' · ')[0]]
+
 
 def pronto(percorso):
     testo = leggi_testo(percorso)
@@ -303,7 +332,7 @@ def pronto(percorso):
         print(f'File non trovato: {percorso}')
         return 1
     righe = blocco(testo)
-    errori = errori_forma(righe)
+    errori = errori_forma(righe) + [f'messaggio di Mario senza esito: {m}: fallo, o scrivi dov\'è finito (tools/richieste.py)' for m in senza_esito()]
     if errori:
         for e in errori:
             print(e)
@@ -322,16 +351,36 @@ def pronto(percorso):
         tutte[vecchia] = nuova
     with open(percorso, 'w', encoding='utf-8') as f:
         f.write('\n'.join(tutte) + ('\n' if testo.endswith('\n') else ''))
+    aperti = sum(1 for p in tutti if not p['fatto'])
+    fatti_f = sum(1 for p in tutti if p['fatto'] and p['segno'] == '💎')
+    print(f'Sigillato: {aperti} passi per Opus, {fatti_f} delicati già fatti da Fable.')
+    if diamanti():
+        print(f'💎 aperti in altri piani: {diamanti()}. Sono di questa chat? Falli prima di fermarti. Di un\'altra (docs/CHI-FA-COSA.md)? Lasciali.')
+    if aperti < 3:
+        print('Così pochi li finisci tu: al cambio Opus rileggerebbe tutta la chat.')
+        return 0
     stato = file_git('piano-pronto', os.environ.get('CLAUDE_CODE_SESSION_ID'))
     if stato:
         scrivi_json(stato, {'file': percorso, 'quando': int(time.time()), 'scelta': ''})
-    aperti = sum(1 for p in tutti if not p['fatto'] and p['segno'] != '💎')
-    fatti_f = sum(1 for p in tutti if p['fatto'] and p['segno'] == '💎')
-    coda = sum(1 for p in tutti if not p['fatto'] and p['segno'] == '💎')
-    print(f'Sigillato: {aperti} passi per Opus, {fatti_f} delicati già fatti da Fable, {coda} in coda a Fable. '
-          'Ora: commit, push, riga in Aspetta Mario, titolo giallo, messaggio «Piano di lavoro pronto»')
-    if aperti < 3:
-        print(f'Solo {aperti} passi per Opus: conviene il cambio? («Resta a Fable», skill fable-opus)')
+    k = memoria()
+    print('Ora: commit, push, titolo giallo «… · piano pronto», poi fermati con «🛑 **Ora vai con Opus**» e questi passi per Mario: '
+          + (f'1. scrivi `/compact` (la chat è a {k} mila: accorciata, Opus rilegge meno) · 2. metti Opus · 3. scrivi «via»'
+             if k > 150 else '1. metti Opus · 2. scrivi «via»'))
+    return 0
+
+
+def memoria():
+    """→ migliaia di token che la chat rilegge adesso (dall'ultima risposta nel registro), 0 se non si sa."""
+    sessione = pulito(os.environ.get('CLAUDE_CODE_SESSION_ID'))
+    casa = os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude')
+    try:
+        from fondo_registro import righe_dal_fondo
+        for riga in righe_dal_fondo(glob.glob(os.path.join(casa, 'projects', '*', sessione + '.jsonl'))[0]) if sessione else ():
+            u = (json.loads(riga).get('message') or {}).get('usage') if '"usage"' in riga else None
+            if u:
+                return sum(int(u.get(c) or 0) for c in ('input_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens')) // 1000
+    except Exception:  # noqa: BLE001  (registro che non si trova: il consiglio sulla memoria non si dà)
+        pass
     return 0
 
 
@@ -412,20 +461,29 @@ def diamanti():
     return ' · '.join(trovati)
 
 
-def fable_accesa(dati, chi):
+def fable_accesa(dati, chi, ff):
     """Una riga sola, quando Mario cambia motore (C22; Mario 25/12). Gli altri messaggi: muto."""
     f = file_git('motore-visto', dati.get('session_id'))
     visto = (leggi_json(f) or {}).get('motore') if f else None
     if not f or not chi or visto == chi:
         return ''
+    st = ff.leggi(dati)
+    if st.get('da') == 'auto' and chi == ff.nome(st.get('cambio')):  # l'ha cambiato Claude Code: lo dico una volta, e non conta come visto
+        if (leggi_json(f) or {}).get('auto') == st.get('quando'):
+            return ''
+        scrivi_json(f, {'motore': visto, 'auto': st.get('quando')})
+        return (f'⚠️ Il motore adesso è {st["cambio"]}, messo da Claude Code: non l\'ha scelto Mario. Diglielo in una riga (rimette lui il suo dal '
+                'menu del motore); rispondi e fai le cose sicure, i passi delicati e quelli del piano aspettano.')
     scrivi_json(f, {'motore': chi})
     if chi == 'fable':
-        return ('🧠 FABLE ACCESA: fai solo ciò che Opus non sa fare o farebbe male (pensiero, impostazione, passi 💎), in tutta '
-                f'la coda. Passi 💎 aperti: {diamanti() or "nessuno scritto, cercali nella coda"}. Finiti, ti fermi del tutto: '
-                '«🛑 Ora metti Opus» (skill fable-opus). Domanda o lavoro piccolo: rispondi e basta.')
+        return ('🧠 FABLE ACCESA: fai tu tutto il difficile, poi prepara il resto per Opus (skill fable-opus). Passi 💎 aperti: '
+                f'{diamanti() or "nessuno scritto, cercali nella coda"}. Ti fermi con «🛑 Ora vai con Opus» solo quando `piano.py pronto` '
+                'dice sì. Domanda o lavoro piccolo: rispondi e basta. Un ordine scritto di Mario («vai con Fable fino in fondo») vince.')
     if visto == 'fable':
-        return ('OPUS ACCESO dopo Fable: prosegui dal primo passo aperto, anche i 💎 rimasti. Lavori come sempre, al massimo, '
-                'senza regole sul motore; ciò che adatti va nel Diario.')
+        restano = diamanti()
+        return ('OPUS ACCESO dopo Fable: prosegui dal primo passo 🔧 aperto; ciò che adatti va nel Diario.'
+                + (f' ⚠️ Passi difficili non finiti da Fable: {restano}. Non cominciarli: fai gli altri e dillo a Mario in una riga (torna a '
+                   'Fable, o scrive a te di farli).' if restano else ''))
     return ''
 
 
@@ -433,7 +491,9 @@ def inizio(dati):
     ff = fermo_fable()
     chi = motore(dati, ff)
     t = mittente.di_mario(dati.get('prompt')).lower()
-    accesa = fable_accesa(dati, chi)
+    accesa = fable_accesa(dati, chi, ff)
+    if accesa.startswith('⚠️') or (leggi_json(file_git('motore-visto', dati.get('session_id'))) or {}).get('auto'):
+        return accesa  # motore messo da Claude Code: il piano pronto resta com'è, aspetta la scelta di Mario
     return '\n'.join(x for x in (fermo_a_piano_pronto(dati, chi, t), accesa) if x)
 
 
@@ -458,20 +518,23 @@ def fermo_a_piano_pronto(dati, chi, t):
     # Collaudo C487 (B2): le stesse guardie di «tutto con opus» (testo corto, niente domanda), sennò
     # «se vai con Fable quanto costa?» spegneva il fermo. Un «2» da solo non sceglie più Fable: le scelte numerate sul motore
     # non ci sono più (Mario 25/12), quel «2» risponde a un'altra domanda. Il silenzio non sceglie mai (B123, 27/11).
-    if len(t) <= 120 and any(k in t for k in SCELTA_FABLE) and ('?' not in t or ORDINE_POI_DOMANDA.match(t)):
+    if len(t) <= 120 and any(k in t for k in SCELTA_FABLE) and ('?' not in t or ORDINE_POI_DOMANDA.match(t)) or len(t) > 120 and ORDINE_IN_TESTA.search(t):
         st['scelta'] = 'fable'
         scrivi_json(percorso, st)
         testi.append('▶️ PIANO (C487): Mario ha scelto Fable per eseguire. Scrivi nel Diario «Motore dell\'esecuzione: '
                      f'Fable, scelto da Mario {ora_italiana()}» ed esegui dal primo passo aperto.')
     else:
         testi.append(f'⏸ PIANO PRONTO (C487): il piano {file} è sigillato e la parte di Fable è finita: NON eseguire tu i passi. '
-                     'Se Mario chiede altro, rispondi a quello. Se dice «via» o simile: una riga, «🛑 Ora metti Opus e scrivimi '
+                     'Se Mario chiede altro, rispondi a quello. Se dice «via» o simile: una riga, «🛑 Ora vai con Opus: cambia motore e scrivimi '
                      '«via»», senza scelte né consigli sul motore. Continui tu solo se Mario scrive «vai con Fable».')
     return '\n'.join(testi)
 
 
 def main(argomenti):
     modo = argomenti[0] if argomenti else ''
+    if modo == 'modello':
+        print(MODELLO)
+        return 0
     if modo == 'diamanti':
         print(diamanti() or 'nessun passo 💎 aperto')
         return 0

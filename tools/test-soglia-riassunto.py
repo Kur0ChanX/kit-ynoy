@@ -66,6 +66,8 @@ prova("B512: 2° avviso chiede di scrivere ciò che è rimandato e le sveglie", 
 prova("2° avviso una volta sola", lancia("a", 280_000) is None)
 prova("oltre la soglia (325k) → una riga, la chat continua, niente /compact",
       "partirà da solo" in testo(lancia("a", 330_000)) and "/compact" not in testo(lancia("b", 330_000)))
+prova("C22: «oltre» dice cosa fare se l'app scrive «Could not compact» (riassunto rifiutato dal motore)",
+      "Could not compact" in testo(lancia("b2", 330_000)) and "skill `compattazione`" in testo(lancia("b3", 330_000)))
 prova("riga «oltre» una volta sola", lancia("a", 340_000) is None)
 o = lancia("a", 340_000, "compact", riassunto=True)
 prova("dopo il riassunto → T_DOPO col ponte, evento SessionStart",

@@ -23,6 +23,10 @@ RIGA = ('Se `docs/kit-progetto/REGOLE.md` manca (chat dei Projects o con più pr
 # `classe-cambio.py`: guardia o controlli cambiati senza il file del suo sì = il robot non pubblica il kit.
 CHI_DECIDE = ('Controlli e guardia non cambiano da soli: un kit che li tocca esce solo col sì di Mario, dato una volta sola nella Casa del Kit. '
               'Da qui in poi quel sì vale anche per questo progetto.')
+# Concierge 31/12: 27 file del kit lasciati aperti aspettando un sì già dato; a ogni fine turno la piattaforma ferma la chat per i file
+# non salvati e le fa riscrivere la domanda. Qui niente da aspettare, e se il commit è bloccato i file tornano com'erano: si rifà tutto da qui
+SALVA = ('Adesso un commit, subito: il sì di Mario c\'è già (Casa del Kit), non richiederglielo. Se il controllo di Claude blocca il commit: '
+         'riporta questi file com\'erano (`git restore --staged --worktree -- <file>`), poi UNA domanda a Mario; col suo sì rilancia questo comando.')
 DEL_KIT = re.compile(r'\.claude/hooks/([\w-]+\.py)')
 
 
@@ -168,7 +172,7 @@ def aggiorna():
         git('add', '--', IMPOSTAZIONI)
         print('Guardia scritta nelle impostazioni: pari a quella del kit. ' + CHI_DECIDE)
     scorte(corrente, segnale)
-    print('FATTO: riserva e modelli di oggi. Adesso un commit.')
+    print('FATTO: riserva e modelli di oggi. ' + SALVA)
     return 0
 
 

@@ -373,6 +373,10 @@ def righe_sue(finale, righe):
         return citate
     if re.search(r'📌|\bDOMANDA\b|^\W*1\s*·', nuovo, re.M):
         return []
+    # «470 fatto»: la risposta che chiedo a Mario porta il numero senza la sigla (29/12: passi della 470 rifatti, riga già lì)
+    risposte = [r for n in re.findall(r'(?:«|\*\*)(\d{2,4}) [a-zàèéìòù]', nuovo) for r in di(n)]
+    if risposte:
+        return risposte
     m = re.search(r'👉|🔎', nuovo)
     return [r for n in re.findall(r'\b' + LETTERE + r'(\d+)\b', nuovo[m.start():] if m else messaggio.senza(finale, 'fondo')) for r in di(n)]
 

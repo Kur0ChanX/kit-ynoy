@@ -602,6 +602,18 @@ def main():
         return 0
     if not dati.get('stop_hook_active'):
         progetto = os.environ.get('CLAUDE_PROJECT_DIR') or dati.get('cwd') or os.getcwd()
+        try:
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
+            import risposte_dovute as rd
+            suoi, _ = rd.del_turno(dati.get('transcript_path') or '')
+            persi = rd.scoperti(suoi, finale) if len(suoi) > 1 else []
+        except Exception:  # noqa: BLE001  (registro che non si legge: il controllo tace)
+            persi = []
+        if persi:
+            print('Risposta persa (C35; Mario 02/01: «rispondi subito alla domanda successiva e ti perdi quella precedente»): in questo turno '
+                  f'Mario ha scritto {len(suoi)} messaggi e nel finale manca la parte su {rd.elenco(persi)}. Aggiungi SOLO quella, aperta '
+                  'dalle sue parole fra «»: il resto lo vede già, non ripeterlo.', file=sys.stderr)
+            return 2
         mancano = media_mancanti(finale, mandati_nel_turno(dati.get('transcript_path') or ''), progetto,
                                  str(dati.get('session_id') or ''))
         if mancano:

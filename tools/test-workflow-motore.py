@@ -153,4 +153,32 @@ for k, s in VERI.items():
 # 12. metti con scriptPath: resta nega
 r = corri('metti-path', entra(path=p, cwd=os.path.join(LAB, 'metti')))
 vero(r and r['permissionDecision'] == 'deny', 'metti con scriptPath: nega (il file non si riscrive)', r)
+# 13. C22 (02/01): l'ordine di Mario sul motore degli aiutanti vince, e non si cambia in silenzio
+def con_ordine(testo, modello='claude-fable-5-2'):
+    q = trascrizione('ordine', modello)
+    with open(q, 'a', encoding='utf-8') as g:
+        g.write(json.dumps({'type': 'user', 'origin': {'kind': 'human'}, 'message': {'content': testo}}, ensure_ascii=False) + '\n')
+    return q
+
+
+def uno(opzioni):
+    return "export const meta = { name: 'x', description: 'y', phases: [{ title: 'A' }] }\nconst a = await agent('e', %s)\nreturn a\n" % opzioni
+
+
+EXTRA = 'usa ultracode, tu su Fable a livello max, più 4 agenti in Fable extra'
+for nome, opz, ordine, chat, cwd, nega in (
+        ('senza model', '{}', EXTRA, 'claude-fable-5-2', 'proj', True),
+        ('agentType analista senza model (è Opus)', "{ agentType: 'analista', effort: 'xhigh' }", EXTRA, 'claude-fable-5-2', 'proj', True),
+        ('Fable senza livello', "{ model: 'fable' }", EXTRA, 'claude-fable-5-2', 'proj', True),
+        ('chat su Opus, ordine Fable, senza model', "{ effort: 'xhigh' }", EXTRA, 'claude-opus-5-6', 'proj', True),
+        ('modo metti: non mette Opus al posto di Fable', '{}', EXTRA, 'claude-fable-5-2', 'metti', True),
+        ('Fable extra scritto', "{ model: 'fable', effort: 'xhigh' }", EXTRA, 'claude-fable-5-2', 'proj', False),
+        ('un altro motore scritto apposta', "{ model: 'opus' }", EXTRA, 'claude-fable-5-2', 'proj', False),
+        ('chat su Opus, ordine Opus', '{}', 'ultracode con 4 aiutanti opus', 'claude-opus-5-6', 'proj', False),
+        ('analista, nessun ordine', "{ agentType: 'analista' }", 'ultracode', 'claude-fable-5-2', 'proj', False)):
+    r = corri('ordine', entra(uno(opz), tr=con_ordine(ordine, chat), cwd=os.path.join(LAB, cwd)))
+    vero((r is None) != nega, 'ordine di Mario, %s: %s' % (nome, 'fermo' if nega else 'passa'), r)
+    if nega:
+        vero(r['permissionDecision'] == 'deny' and '4 agenti in Fable extra' in r['permissionDecisionReason'] and "di norma 'opus'" not in r['permissionDecisionReason'],
+             'ordine di Mario, %s: lo dice con le sue parole' % nome, r)
 print('\n%d prove verdi' % ok)

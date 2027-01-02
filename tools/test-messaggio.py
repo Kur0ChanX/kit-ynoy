@@ -32,6 +32,7 @@ CASI = [  # (messaggio, chiede, codici nuovi, decisiva)
     (C + '👉 **DA FARE TU**\nApri il link e premi Salva.', True, [], False),
     (C + '🔎 DA PROVARE\nApri la pagina e guarda il tasto.', True, [], False),
     (C + '🛑 Ora metti Opus: il resto è lavoro semplice.', False, [], True),
+    (C + '🛑 **Ora vai con Opus**: il resto è lavoro semplice.', False, [], True),
     (C + 'Vuoi che vada avanti col secondo pezzo?', False, [], False),
     (C + '❓ Una cosa sola: rosso o blu?', True, [], False),
     (C + '📮 Domande aperte: 2 · quando mi fermo: B506, B488', False, [], False),

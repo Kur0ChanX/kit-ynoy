@@ -4,7 +4,7 @@
 C19 (Mario 22/12, conflitti): il turno si chiude quando il pezzo è finito, provato e su GitHub, non a tempo. Prima la
 soglia era 20 minuti perché «i messaggi di Mario aspettano la fine del turno»: oggi arrivano anche a turno aperto (105 dal
 18 al 22/12), e chiudere prima del tempo lasciava prove a metà e commit non spediti (la piattaforma fermava il turno).
-Resta una rete: oltre TURNO_MINUTI (60) lo ricorda, perché le risposte Mario le vede solo a turno chiuso.
+Resta una rete: oltre TURNO_MINUTI (60) lo ricorda, perché il resoconto intero Mario lo legge a turno chiuso.
 - `stop` (Stop): il turno è finito → memoria azzerata.
 - `tool` (PostToolUse, ogni strumento): il primo strumento dopo uno stop segna l'inizio; oltre la soglia avvisa
   (additionalContext), poi di nuovo ogni RIPETI minuti. Più di PAUSA minuti senza strumenti = turno nuovo
@@ -27,6 +27,29 @@ PAUSA = 15
 def file_memoria(progetto):
     nome = hashlib.sha1(os.path.realpath(progetto).encode()).hexdigest()[:12]
     return os.path.join(os.environ.get('TURNO_TMP') or tempfile.gettempdir(), f'turno-breve-{nome}.json')
+
+
+def arrivato(registro, m):
+    """C35: Mario ha scritto a lavoro in corso → la risposta dovuta a prima si scrive adesso, sotto gli occhi suoi. Legge solo le righe nuove."""
+    try:
+        with open(registro, 'rb') as f:
+            fine = f.seek(0, 2)
+            f.seek(min(m.get('letto', max(0, fine - 200_000)), fine))
+            nuove = f.read().decode('utf-8', 'replace').splitlines()
+        m['letto'] = fine
+        if not any('queued_command' in r for r in nuove):
+            return ''
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
+        import risposte_dovute as rd
+        if not any('queued_command' in r and rd.voce(r) for r in nuove):
+            return ''
+        suoi, miei = rd.del_turno(registro)
+        prima = rd.scoperti(suoi[:-1], miei)
+        return ('📬 Mario ha scritto mentre lavori (C35). Prima di passare al nuovo scrivi ADESSO, in 1-4 righe, la risposta dovuta a '
+                f'{rd.elenco(prima)}, aperta da quelle parole; non è pronta: una riga su a che punto è. Nel messaggio finale una parte per '
+                'ogni suo messaggio.') if prima else ''
+    except (OSError, ImportError):
+        return ''
 
 
 def main():
@@ -60,12 +83,13 @@ def main():
             m['avvisato'] = adesso
             if adesso - m.get('intero', 0) >= INTERO * 60:  # C469 fase 2: il testo intero ogni 30 minuti, sennò corto
                 m['intero'] = adesso
-                avviso = (f'⏱ Turno lungo (C218): lavori da {int(durata)} min e Mario vede le risposte solo a turno chiuso. Al'
+                avviso = (f'⏱ Turno lungo (C218): lavori da {int(durata)} min. Al'
                           ' primo pezzo finito, provato e spedito su GitHub: `tools/fine-turno.py`, la ripresa (skill `domande`'
                           ' «Turni»), il messaggio. Mai chiudere con prove in corso o commit non spediti.')
             else:
                 avviso = f'⏱ Turno lungo (C218): {int(durata)} min. Chiudi il turno come detto.'
         m['ultimo'] = adesso
+        avviso = '\n'.join(x for x in (arrivato(str(dati.get('transcript_path') or ''), m), avviso) if x)
     try:
         with open(mem_path, 'w', encoding='utf-8') as f:
             json.dump(m, f)

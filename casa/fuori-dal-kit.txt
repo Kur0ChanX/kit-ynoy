@@ -2,6 +2,7 @@
 # che restano SOLO in questo progetto (C17, GD 9): un percorso per riga.
 tools/classe-cambio.py
 tools/manifesto-kit.py
+tools/prova-salto.py
 tools/pubblica-kit.py
 tools/test-classe-cambio.py
 tools/test-file-del-si.py
@@ -57,3 +58,5 @@ tools/pagina-kit.py
 tools/test-pagina-kit.py
 tools/test-guscio.py
 tools/test-memoria-controlli.py
+tools/test-messaggi-montati.py
+tools/test-prova-salto.py

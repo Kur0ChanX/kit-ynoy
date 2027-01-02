@@ -36,6 +36,7 @@ uguale  .claude/hooks/notifiche-lette.py
 uguale  .claude/hooks/numeri-doppi.py
 uguale  .claude/hooks/ora-futura.py
 uguale  .claude/hooks/piano.py
+uguale  .claude/hooks/risposte_dovute.py
 uguale  .claude/hooks/ponte-riassunto.py
 uguale  .claude/hooks/promesse.py
 uguale  .claude/hooks/regole-prove.py
@@ -171,6 +172,7 @@ uguale  tools/test-ponte-riassunto.py
 uguale  tools/test-fine-turno.py
 uguale  tools/test-fondo-registro.py
 uguale  tools/test-richieste.py
+uguale  tools/test-risposte-dovute.py
 uguale  tools/test-nome-main.py
 uguale  tools/test-nota-turno.py
 uguale  tools/test-novita-claude.py

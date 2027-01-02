@@ -128,6 +128,12 @@ def prova():
         nega(base, [erede], "testo d'avvio col vecchio segno: non eredita (C483 tolto)")
         nega(base, [erede, risposta, mario("continua")], "vecchio segno, nei turni dopo resta spento")
         passa(base, [erede, risposta, mario("ultracode hk")], "Mario lo accende in QUESTA chat: parte")
+        # C22 (02/01): come lo scrive davvero Mario, anche a voce
+        for frase in ("si esatto se ti dico uso ultracod", "Fable Ultra Code a livello max", "usa ultra-code", "ULTRA COD"):
+            passa(base, [mario(frase)], f"«{frase}»: parte")
+        nega(base, [mario("usa ultracode"), mario("ferma ultra code")], "«ferma ultra code»: spento", "spento")
+        nega(base, [mario("cos'è ultra code?")], "«cos'è ultra code?»: domanda")
+        nega(base, [mario("il codice è ultra codificato")], "«ultra codificato»: un'altra parola")
     finally:
         shutil.rmtree(base, ignore_errors=True)
 

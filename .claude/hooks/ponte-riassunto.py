@@ -51,7 +51,7 @@ In testa, prima della voce 1, due righe: «ULTIMA RICHIESTA: <parole dell'utente
 2. Solo i fatti imparati in questo tratto e usati per decidere: valore, unità, fonte, data, «misura» o «stima». Al massimo 10 righe; se è già in un file: il percorso e il numero che ha deciso.
 3. Una riga per file toccato: percorso · cosa è cambiato · esito dell'ultima prova. Niente codice. File ricevuti dall'utente: dove sono salvati.
 4. Per ogni errore una riga che comincia con «PROVATA:» oppure «IPOTESI:» (la causa): sintomo · causa · rimedio · codice. Anche i blocchi di hook e guardie, con la regola.
-5. Decisioni, una riga l'una: cosa · chi (utente o io) · perché · cosa è stato scartato e perché (DA NON RIFARE). Decisioni solo pensate e conclusioni di aiutanti non ancora scritte in un file: qui, COMPLETE (non stanno altrove).
+5. Decisioni, una riga l'una: cosa · chi (utente o io) · perché · cosa è stato scartato e perché (DA NON RIFARE). Decisioni prese e conclusioni di aiutanti non ancora scritte in un file: qui, con il motivo in una riga (non stanno altrove).
 6. L'ULTIMO messaggio dell'utente intero, una volta sola; degli altri l'ora e le prime 10 parole.
 7. Codice e una riga per voce aperta; a chi tocca la prossima mossa; giri di prove e PR in corso; i vincoli d'ordine («prima X, poi Y») chiesti dalle regole.
 8. Punto esatto: file, ultimo comando, ultimo esito coi numeri; aiutanti e comandi in sottofondo ancora aperti e cosa aspetto da ognuno. Non ripetere le voci 3 e 7.

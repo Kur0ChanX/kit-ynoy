@@ -435,6 +435,9 @@ c = Chat(); c.mario(ON); lancio(c, "A1", IN_SFONDO); lancio(c, "A2", IN_SFONDO.r
 r = [detto_a(c, "poi la pagina", 3), detto_a(c, "e il logo", 4), detto_a(c, fine("A1"), 5)]
 conta(G14, "lavori in sottofondo: «niente sveglia» la prima volta, non a ogni messaggio né a ogni lavoro che finisce",
       "2 lavori in sottofondo ancora aperti, niente sveglia" in r[0] and INTERA not in r[0] and r[1:] == ["", ""])
+r = detto_a(c, "continua da solo fino alle 14", 5.5)
+conta(G14, "ora di fine spostata coi lavori ancora aperti: la dice, e niente sveglia finché non finiscono",
+      "fino alle 14:00" in r and "ancora aperti" in r and "niente sveglia finché" in r and "metti la sveglia" not in r)
 lavora(c, riga("fine-aiutante", tid="A1")).stop(6)
 r = [detto_a(c, fine("A2"), 7)]
 lavora(c, riga("fine-aiutante", tid="A2"), SVEGLIA_MESSA).stop(8)

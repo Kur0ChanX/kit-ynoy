@@ -142,6 +142,24 @@ for parole, i, passa, nome in [
         ([("usa sonnet medio", "human")] + [("altro", "human")] * 5, SONNET, False, "detto troppo indietro")]:
     c, out = lancia(dict(agente(**i), transcript_path=con_mario("claude-fable-5-2", *parole)))
     controlla(c == 0 and (out.strip() == "" if passa else negato(out)), f"scelta di Mario: {nome} → {'passa' if passa else 'fermato'}", out)
+# C22 (02/01, Mario: «avevo messo Fable Ultra Code … e aveva messo Opus, cioè assurdo»): l'ordine di Mario sul motore degli aiutanti non si
+# cambia in silenzio. Scritto apposta resta; il motore che manca si chiede, con le parole di Mario.
+EXTRA = [("metti altri 4 agenti in Fable extra", "human")]
+for parole, i, passa, nome in [
+        (EXTRA, dict(subagent_type="analista"), False, "analista senza motore: partiva su Opus"),
+        (EXTRA, dict(subagent_type="cercatore"), False, "cercatore senza motore"),
+        (EXTRA, dict(subagent_type="general-purpose"), False, "generico senza motore"),
+        (EXTRA, dict(subagent_type="Explore"), False, "Explore senza motore"),
+        (EXTRA, dict(subagent_type="analista", model="fable"), False, "Fable senza il livello extra"),
+        (EXTRA + [("continua", "human")] * 20, dict(subagent_type="analista"), False, "ordine dato venti messaggi fa"),
+        (EXTRA, dict(subagent_type="analista", model="fable", effort="xhigh"), True, "Fable extra scritto"),
+        (EXTRA, dict(subagent_type="analista", model="opus"), True, "un altro motore scritto apposta"),
+        (EXTRA, dict(subagent_type="fork"), True, "fork"), (EXTRA, dict(subagent_type="web-fetch"), True, "web-fetch"),
+        ([("metti 4 aiutanti con opus", "human")], dict(subagent_type="analista"), True, "ordine Opus, analista è già Opus"),
+        ([("esamina la skill fable", "human")], dict(subagent_type="analista"), True, "Fable nominata, non per gli aiutanti")]:
+    c, out = lancia(dict(agente(**i), transcript_path=con_mario("claude-fable-5-2", *parole)))
+    controlla(c == 0 and (out.strip() == "" if passa else negato(out) and "agenti in Fable extra" in out and 'model: \\"opus' not in out),
+              f"ordine di Mario: {nome} → {'passa' if passa else 'fermato, con le sue parole'}", out)
 c, out = lancia(agente(subagent_type="Explore", effort="max", prompt=WEB))
 controlla(c == 0 and negato(out) and "motore non scelto" in out, "ricerca: Explore senza model → fermato", out)
 for reg, i, nome in [(registro("claude-fable-5-2", "claude-opus-5-5"), OPUS_MAX, "Opus con la chat su Opus"),

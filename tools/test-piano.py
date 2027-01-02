@@ -61,9 +61,9 @@ def controlla(cond, nome):
 
 PASSI = [
     '- [x] 🧠 A1 · primo cambio · `a.js` · prova: `npm test` · fatto quando: verde · dipende da: —',
-    '- [ ] 🔧 A2 · secondo cambio · `b.js` · prova: `npm test` · fatto quando: verde · dipende da: A1',
-    '- [ ] 🧠 A3 · terzo cambio · `c.js` · prova: `npm test` · fatto quando: verde · dipende da: A2',
-    '- [ ] 🔧 A4 · quarto cambio · `d.js` · prova: `npm test` · fatto quando: verde · dipende da: A3',
+    '- [ ] 🔧 A2 · secondo cambio · `b.js` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: A1',
+    '- [ ] 🧠 A3 · terzo cambio · `c.js` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: A2',
+    '- [ ] 🔧 A4 · quarto cambio · `d.js` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: A3',
 ]
 DIAMANTE = '- [ ] 💎 A5 · cambio delicato · `e.js` · prova: a mano · fatto quando: visto · dipende da: A4 · perché: (b)'
 
@@ -77,7 +77,7 @@ def piano(passi=None, primo='A2', stato='§A ✅', freddo=True, pensieri='- [x] 
     righe += ['### Parole di Mario (intere)', '«fammi una prova»',
               '### Già deciso (una riga di perché ciascuna): chi esegue non le riapre', '1. Il colore resta verde.',
               '### Non toccare (file e lavori delle altre chat)', '- niente',
-              '### Pensieri difficili (- [x] tema · dove sta)', pensieri,
+              '### Scelte difficili (- [x] tema · dove sta)', pensieri,
               '### Dritte per chi esegue', '- Se la prova è rossa → «❓ Per Fable».',
               '### Passi (in ordine; uno = un commit piccolo)', *(PASSI if passi is None else passi),
               '### Domande per Mario', '- nessuna']
@@ -177,8 +177,8 @@ def prova():
         controlla(rc == 0 and re.search(r'^Sigillo: [0-9a-f]{12} · Fable · \d\d/\d\d \d\d:\d\d · base [0-9a-f]{7} · '
                                         r'4 passi \(2 🧠, 0 💎\)$', testo, re.M), f'1. pronto scrive il sigillo ({out})')
         controlla(testo.count('Sigillo:') == 1 and 'lo scrive' not in testo, '1. la riga «Sigillo:» di prima è sostituita')
-        controlla('Sigillato: 3 passi per Opus, 0 delicati già fatti da Fable, 0 in coda a Fable' in out
-                  and 'conviene il cambio' not in out, f'1. testo di pronto ({out})')
+        controlla('Sigillato: 3 passi per Opus, 0 delicati già fatti da Fable.' in out
+                  and 'Ora vai con Opus' in out and '/compact' not in out, f'1. testo di pronto ({out})')
         controlla(lancia(p, 'controlla', f)[0] == 0, '1. controlla 0')
         st = json.load(open(stato_pronto, encoding='utf-8'))
         controlla(st['file'] == f and st['scelta'] == '' and abs(st['quando'] - time.time()) < 60, '1. stato del fermo scritto')
@@ -225,10 +225,11 @@ def prova():
                                           'A3 senza «prova:»'),
             'passo senza segno': (piano(passi=[PASSI[0], PASSI[1].replace('🔧 ', ''), PASSI[2], PASSI[3]]), 'senza segno'),
             'Stato in corso': (piano(stato='§A in corso'), 'in corso'),
-            '- [ ] in Pensieri difficili': (piano(pensieri='- [ ] Cosa vuole Mario'), 'Pensieri difficili'),
+            '- [ ] in Scelte difficili': (piano(pensieri='- [ ] Cosa vuole Mario'), 'Scelte difficili'),
+            'passo per Opus senza cambio esatto': (piano(passi=[PASSI[0], PASSI[1], PASSI[2].replace('cambio: `a` → `b` · ', ''), PASSI[3]]), 'A3 senza «cambio:»'),
             'senza Lettura a freddo': (piano(freddo=False), 'Lettura a freddo'),
             'primo passo non aperto': (piano(primo='A1'), '«Primo passo aperto: A1» non è un passo aperto'),
-            'sottosezione mancante': (piano(strade=False), 'strade scartate'),
+            'sottosezione mancante': (piano().replace('### Dritte per chi esegue', '### Altro'), 'dritte'),
         }
         for nome, (testo, atteso) in errori.items():
             scrivi(f, testo)
@@ -289,14 +290,15 @@ def prova():
         controlla(hook(p, 'prima', push(fable, cmd)) == '', '15. pronto + Fable: lascia')
         controlla('solo Fable' in hook(p, 'prima', push(opus, f'cd x && python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/piano.py" pronto {rel}')),
                   '15. pronto col percorso tra virgolette + Opus: nega')
-        for testo in ('git commit -m "piano.py: pronto/controlla/stato"', 'git commit -F msg.txt', 'grep -n "piano.py pronto" doc.md'):
+        controlla('Il sigillo lo mette solo Fable' in hook(p, 'prima', push(opus, 'cd x && ' + cmd)), '15. pronto dopo «cd x &&» + Opus: nega')
+        for testo in ('cat > s.md <<E\n5. Poi `python3 -I .claude/hooks/piano.py pronto <file>`.\nE', 'git commit -m "piano.py: pronto/controlla/stato"', 'git commit -F msg.txt', 'grep -n "piano.py pronto" doc.md'):
             controlla(hook(p, 'prima', push(opus, testo)) == '', f'15. «{testo[:30]}»: non è il comando, lascia (Giri 57)')
 
         # 17. pronto coi passi 💎.
         con = lambda d, primo='A2', passi=None: piano(passi=(passi or PASSI) + [d], primo=primo)
         casi17 = [
             ('💎 aperto con «dipende da: —»', con(DIAMANTE.replace('dipende da: A4', 'dipende da: —')), 1, 'A5'),
-            ('💎 che aspetta A2 aperto', con(DIAMANTE.replace('dipende da: A4', 'dipende da: A2')), 0, '5 passi (2 🧠, 1 💎)'),
+            ('💎 che aspetta un passo di Opus: lo fa Fable lo stesso (Mario 02/01)', con(DIAMANTE), 1, 'A5 ancora aperto'),
             ('💎 che aspetta A2 già spuntato', con(DIAMANTE.replace('dipende da: A4', 'dipende da: A2'), 'A3',
                                                 [PASSI[0], PASSI[1].replace('[ ]', '[x]'), PASSI[2], PASSI[3]]), 1, 'A5'),
             ('💎 senza «perché:»', con(DIAMANTE.replace(' · perché: (b)', '')), 1, 'perché'),
@@ -309,16 +311,38 @@ def prova():
             controlla(rc == atteso and (parola in out or parola in leggi(f)), f'17. {nome}: esce {atteso} ({out})')
         scrivi(f, piano(passi=[PASSI[0], PASSI[1], PASSI[2]]))
         rc, out = lancia(p, 'pronto', f)
-        controlla(rc == 0 and 'Solo 2 passi per Opus: conviene il cambio?' in out, f'17. 2 passi per Opus: conviene? ({out})')
+        controlla(rc == 0 and 'li finisci tu' in out and 'Ora vai con Opus' not in out, f'17. 2 passi: li finisce Fable ({out})')
+        controlla(lancia(p, 'modello')[1].startswith('## Piano') and all(s in lancia(p, 'modello')[1].lower() for s in ('parole di mario', 'già deciso',
+                  'scelte difficili', 'dritte', 'passi', 'diario')), '17. modello: tutte le sezioni che pronto pretende')
+        # Mario 02/01: «solo se ha fatto tutto fable se resta qualcosa indietro è un problema»
+        scrivi(f, piano())
+        scrivi(os.path.join(p, 'tools', 'richieste.py'), 'print("02/01 17:20 · senza esito · «pulisci la skill»\\n01/01 10:00 (chat altra) · senza esito · «no»")\n')
+        rc, out = lancia(p, 'pronto', f)
+        controlla(rc == 1 and 'pulisci la skill' in out and '«no»' not in out, f'17. un messaggio di Mario senza esito: non ci si ferma ({out})')
+        os.remove(os.path.join(p, 'tools', 'richieste.py'))
+        altro = os.path.join(p, 'docs', 'lavori-in-corso', 'C7-altro.md')
+        scrivi(altro, '# C7\n## Piano «a»\n### Passi\n- [ ] 💎 Z1 · x\n')
+        rc, out = lancia(p, 'pronto', f)
+        controlla(rc == 0 and 'altri piani: C7: Z1' in out, f'17. un passo difficile in un altro piano: lo dice ({out})')
+        scrivi(os.path.join(p, '.git', f'motore-visto-{ID}.json'), json.dumps({'motore': 'fable'}))
+        out = hook(p, 'inizio', {'session_id': ID, 'transcript_path': opus, 'prompt': 'via'})
+        controlla('OPUS ACCESO' in out and 'non finiti da Fable: C7: Z1' in out, f'17. Opus acceso prima della fine: lo dice e non li comincia ({out})')
+        os.remove(altro)
+        for k, atteso in ((212_000, True), (90_000, False)):
+            scrivi(os.path.join(p, 'casa', 'projects', 'x', ID + '.jsonl'), json.dumps({'type': 'assistant', 'message': {'usage': {'input_tokens': 5, 'cache_read_input_tokens': k}}}) + '\n')
+            os.environ['CLAUDE_CONFIG_DIR'] = os.path.join(p, 'casa')
+            out = lancia(p, 'pronto', f)[1]
+            del os.environ['CLAUDE_CONFIG_DIR']
+            controlla(('1. scrivi `/compact` (la chat è a 212 mila' in out) == atteso and 'metti Opus' in out, f'17. chat a {k}: accorciarla prima? ({out})')
         git(p, 'checkout', '--', rel)
 
-        # 18-19. Passo 💎 spuntato da Opus (scritto e prima).
-        scrivi(f, con(DIAMANTE))
-        controlla(lancia(p, 'pronto', f)[0] == 0, '18. piano col 💎 sigillato')
-        salva(p, 'piano col 💎')
-        sostituisci(f, DIAMANTE, DIAMANTE.replace('[ ]', '[x]'))
-        controlla(lancia(p, 'controlla', f)[0] == 0, '18. spunta del 💎: il sigillo resta valido')
-        controlla(hook(p, 'scritto', ed(opus)) == '' and hook(p, 'prima', push(opus)) == '', '18. 💎 fatto da Opus: nessun avviso, il push passa (Mario 25/12)')
+        # 18-19. Passo spuntato da Opus (scritto e prima).
+        scrivi(f, piano())
+        controlla(lancia(p, 'pronto', f)[0] == 0, '18. piano sigillato')
+        salva(p, 'piano sigillato')
+        sostituisci(f, PASSI[1], PASSI[1].replace('[ ]', '[x]'))
+        controlla(lancia(p, 'controlla', f)[0] == 0, '18. spunta di un passo: il sigillo resta valido')
+        controlla(hook(p, 'scritto', ed(opus)) == '' and hook(p, 'prima', push(opus)) == '', '18. passo fatto da Opus: nessun avviso, il push passa (Mario 25/12)')
         controlla(hook(p, 'scritto', ed(fable)) == '', '18. + Fable: muto')
         git(p, 'checkout', '--', '.')
 
@@ -329,8 +353,8 @@ def prova():
         pronto_di_nuovo()
         out = hook(p, 'inizio', dice(fable, 'via'))
         controlla(out.startswith('⏸ PIANO PRONTO') and rel in out, f'12. Fable + «via»: PIANO PRONTO ({out[:80]})')
-        controlla('«🛑 Ora metti Opus' in out and 'risparmi' not in out and '1 ·' not in out and '2 ·' not in out,
-                  '12. solo «🛑 Ora metti Opus»: niente scelte né consigli sul motore (Mario 25/12)')
+        controlla('«🛑 Ora vai con Opus' in out and 'risparmi' not in out and '1 ·' not in out and '2 ·' not in out,
+                  '12. solo «🛑 Ora vai con Opus»: niente scelte né consigli sul motore (Mario 25/12)')
         controlla('ha scelto Fable' in hook(p, 'inizio', dice(fable, 'ok, vai con Fable')), '12. «vai con Fable»: ha scelto Fable')
         controlla(hook(p, 'inizio', dice(fable, 'e adesso?')) == '', '12. dopo la scelta: muto')
         for due in ('2', '2.', 'la 2'):
@@ -351,14 +375,36 @@ def prova():
         for frase in ('vai con Fable?', 'vai con Fable quanto costa?', 'quanto manca? poi vai con Fable'):
             pronto_di_nuovo()
             controlla(hook(p, 'inizio', dice(fable, frase)).startswith('⏸ PIANO PRONTO'), f'12. «{frase}»: resta PIANO PRONTO')
+        # C22 (02/01): l'ordine vale anche dentro un messaggio lungo, se apre una sua frase.
+        coda = ' Controlla tutta l\'app dall\'inizio alla fine, poi scrivimi cosa hai trovato e cosa resta da fare, con le prove.'
+        for frase in ('Correzione per questa chat. Vai con Fable fino in fondo, non fermarti prima.' + coda, '1. Tu resti su Fable fino alla fine e fai tutto il pensiero.' + coda,
+                      'Ok, continua con Fable.' + coda):
+            pronto_di_nuovo()
+            controlla(len(frase) > 120 and 'ha scelto Fable' in hook(p, 'inizio', dice(fable, frase)), f'12. messaggio lungo «{frase[:40]}»: ha scelto Fable')
+        for frase in ('Ho letto che se vai con Fable si spende il doppio.' + coda, 'Vai con Fable o costa troppo?' + coda, 'Non so se vai con Fable o con Opus.' + coda):
+            pronto_di_nuovo()
+            controlla(hook(p, 'inizio', dice(fable, frase)).startswith('⏸ PIANO PRONTO'), f'12. messaggio lungo «{frase[:40]}»: resta PIANO PRONTO')
         os.remove(stato_pronto)
         controlla(hook(p, 'inizio', dice(fable, 'via')) == '', '12. senza stato: muto')
         # 13. Mario ha appena cambiato il motore dal menu (stato di fermo-fable.py): muto e stato cancellato.
         pronto_di_nuovo()
         scrivi(os.path.join(p, '.git', f'fermo-fable-{ID}.json'), json.dumps({'cambio': OPUS, 'quando': 1}))
         out = hook(p, 'inizio', dice(fable, 'via'))
-        controlla(out.startswith('OPUS ACCESO dopo Fable') and 'anche i 💎' in out and not os.path.exists(stato_pronto), f'13. cambio a Opus dal menu: prosegue senza freni, stato tolto ({out[:80]})')
+        controlla(out.startswith('OPUS ACCESO dopo Fable') and 'Passi difficili' not in out and not os.path.exists(stato_pronto), f'13. cambio a Opus dal menu: prosegue senza freni, stato tolto ({out[:80]})')
+        # 13b. C22 (02/01): Claude Code cambia motore da solo (controllo di sicurezza): non è «Opus acceso» da Mario.
+        fermo, visto = os.path.join(p, '.git', f'fermo-fable-{ID}.json'), os.path.join(p, '.git', f'motore-visto-{ID}.json')
+        pronto_di_nuovo()
+        scrivi(visto, json.dumps({'motore': 'fable'}))
+        scrivi(fermo, json.dumps({'cambio': 'claude-opus-4-8', 'quando': 1, 'da': 'auto'}))
+        out = hook(p, 'inizio', dice(fable, 'avanti'))
+        controlla('non l\'ha scelto Mario' in out and 'OPUS ACCESO' not in out and os.path.exists(stato_pronto), f'13b. cambio da solo: lo dice, niente 💎, il piano resta fermo ({out[:90]})')
+        controlla(hook(p, 'inizio', dice(fable, 'e poi')) == '', '13b. detto una volta')
+        scrivi(fermo, json.dumps({'cambio': OPUS, 'quando': 1, 'da': 'user'}))
+        controlla(hook(p, 'inizio', dice(fable, 'via')).startswith('OPUS ACCESO dopo Fable'), '13b. poi Opus lo sceglie Mario: prosegue')
+        scrivi(visto, json.dumps({'motore': 'opus'}))
         os.remove(os.path.join(p, '.git', f'fermo-fable-{ID}.json'))
+        out = hook(p, 'inizio', dice(fable, 'via'))
+        controlla('FABLE ACCESA' in out and 'ordine scritto di Mario' in out, f'13c. Fable accesa: un ordine scritto di Mario vince ({out[:90]})')
         # 14. Il silenzio di Mario non sceglie mai il motore (B123, 27/11), né subito né dopo ore.
         os.environ['CLAUDE_PROJECT_DIR'] = p
         for minuti in (5, 21, 600):
@@ -386,10 +432,10 @@ def prova():
 
 
 PASSI_E500 = [
-    '- [ ] 🧠 A1 · primo cambio · `app/src/logica/a.js` · prova: `npm test` · fatto quando: verde · dipende da: —',
-    '- [ ] 🔧 A2 · secondo cambio · `ui/b.js` · prova: `npm test` · fatto quando: verde · dipende da: A1',
-    '- [ ] 🧠 A3 · terzo cambio · `tests/c.test.js` · prova: `npm test` · fatto quando: verde · dipende da: A2',
-    '- [ ] 🔧 A4 · quarto cambio · `tools/d.py`, `regole.rules:12` · prova: `npm test` · fatto quando: verde · dipende da: A3',
+    '- [ ] 🧠 A1 · primo cambio · `app/src/logica/a.js` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: —',
+    '- [ ] 🔧 A2 · secondo cambio · `ui/b.js` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: A1',
+    '- [ ] 🧠 A3 · terzo cambio · `tests/c.test.js` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: A2',
+    '- [ ] 🔧 A4 · quarto cambio · `tools/d.py`, `regole.rules:12` · cambio: `a` → `b` · prova: `npm test` · fatto quando: verde · dipende da: A3',
 ]
 
 

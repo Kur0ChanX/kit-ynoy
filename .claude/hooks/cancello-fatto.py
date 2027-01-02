@@ -11,10 +11,8 @@ Blocca la fine del turno UNA volta (uscita 2, una riga su stderr) solo se tutto 
      e non dice già che non è provato (o che è rosso);
   5. non è già un secondo giro del cancello (`stop_hook_active`).
 Progetto senza prove note, transcript illeggibile, qualunque errore: silenzio, uscita 0.
-Modo `commit` (PostToolUse su Bash, C333, E208, Mario 29/10 «a volte sei superficiale … attenzione in generale»): dopo
-un `git commit` riuscito ricorda il secondo sguardo prima del «fatto» (c'è già? come lo vede Mario? cosa chiederà?),
-al massimo una volta ogni 15 minuti (.git/secondo-sguardo.json); intero la prima volta della sessione, poi corto;
-mai negli aiutanti (C469). Mai blocca.
+Modo `commit` (PostToolUse su Bash): dopo un `git commit` o un merge riuscito dice solo fatti, file tolti (E306) e promesse rotte di Da fare
+(E309); mai negli aiutanti (C469), mai blocca. Il promemoria «Secondo sguardo» (C333) è spento dal 31/12 (C25): la regola è «Occhio critico».
 Prova: python3 -I tools/test-cancello-fatto.py
 """
 import hashlib
@@ -69,13 +67,6 @@ NIENTE_DA_SALVARE = re.compile(r'nothing to commit|nothing added to commit|no ch
 MERGE = re.compile(r'(?:^|[;&|(]\s*)git\s+(?:-C\s+\S+\s+)?(?:merge|pull)(?=\s|$|[;&|)])(?![^;&|\n]*--abort)', re.M)
 GIA_ALLINEATO = re.compile(r'Already up[ -]to[ -]date', re.I)
 DA_FARE_FILE = ('docs/DA-FARE.md', 'docs/DA-FARE-FATTE.md')
-PAUSA_SGUARDO = 15 * 60
-SGUARDO = ('🔎 Secondo sguardo (C333, E208), prima di scrivere a Mario «fatto»: 1. c\'è già qualcosa che fa lo stesso '
-           '(file, voce di Da fare, funzione, regola) o che questo contraddice? 2. dove lo vede Mario: in quanti tocchi, '
-           'senza scorrere, coi dati veri? 3. cosa chiederà leggendo: cosa manca, cosa si rompe nelle altre funzioni, '
-           'il giorno dopo, due persone insieme? Un buco → correggilo o scrivilo nel 💡 PARERE; niente → non parlarne.')
-SGUARDO_CORTO = ('🔎 Secondo sguardo (C333): c\'è già? · come lo vede Mario? · cosa chiederà? '
-                 'Buco → correggi o 💡 PARERE.')  # C469: dal secondo avviso della stessa sessione
 IN_CORSO = ('playwright test', 'vitest', 'emulators:exec', 'pytest')
 
 
@@ -354,7 +345,7 @@ def promesse_rotte(progetto):
     return [x[len('PROMESSE: '):] for x in r.stdout.splitlines() if x.startswith('PROMESSE: ')] if r.returncode == 1 else []
 
 
-def secondo_sguardo():
+def dopo_commit():
     dati = json.load(sys.stdin)
     entrata = dati.get('tool_input') or {}
     if dati.get('agent_id'):
@@ -380,37 +371,15 @@ def secondo_sguardo():
         if rotte:
             avvisi.append('⚠️ Da fare (E309): ' + '; '.join(rotte[:3]) + '. Correggi prima del push '
                           '(`python3 -I .claude/hooks/promesse.py --controlla`; test-promesse rossa = giro perso).')
-        sguardo = testo_sguardo(dati, progetto)
-        if sguardo:
-            avvisi.append(sguardo)
     if avvisi:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PostToolUse', 'additionalContext': ' '.join(avvisi)}},
                          ensure_ascii=False))
     return 0
 
 
-def testo_sguardo(dati, progetto):
-    cartella = os.path.join(progetto, '.git')
-    mem = os.path.join(cartella if os.path.isdir(cartella) else progetto, 'secondo-sguardo.json')
-    adesso = datetime.now().timestamp()
-    sessione = str(dati.get('session_id') or '')
-    gia_detto = False
-    try:
-        with open(mem, encoding='utf-8') as f:
-            vecchio = json.load(f)
-        if adesso - float(vecchio.get('ultimo', 0)) < PAUSA_SGUARDO:
-            return ''
-        gia_detto = bool(sessione) and vecchio.get('sessione') == sessione
-    except (OSError, ValueError, AttributeError):
-        pass
-    with open(mem, 'w', encoding='utf-8') as f:
-        json.dump({'ultimo': adesso, 'sessione': sessione}, f)
-    return SGUARDO_CORTO if gia_detto else SGUARDO  # C469: intero una volta per sessione, poi corto
-
-
 if __name__ == '__main__':
     try:
-        sys.exit(secondo_sguardo() if sys.argv[1:] == ['commit'] else main())
+        sys.exit(dopo_commit() if sys.argv[1:] == ['commit'] else main())
     except Exception as guasto:  # noqa: BLE001
         try:  # il guasto resta scritto: lo mostra tools/controlli-rotti.py (B385)
             with open(os.path.join(os.environ['CLAUDE_PROJECT_DIR'], '.git', 'hook-guasti.log'), 'a', encoding='utf-8') as g:

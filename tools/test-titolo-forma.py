@@ -143,6 +143,8 @@ def del_progetto(d, conf, repo='/finto/uno/ABC.git'):
 
 with tempfile.TemporaryDirectory() as d:
     abc, kit = del_progetto(os.path.join(d, 'a'), None), del_progetto(os.path.join(d, 'b'), {'forma': 'libri', 'capo': 'Casa del Kit'})
+    prova('nuova: solo icona e colore', '🔔 🟢', False, cartella=abc, dice='manca qualcosa')
+    prova('nuova: niente dopo il « · »', '🔔 🟢 ABC Main 68 · ', False, cartella=abc, dice='manca')
     prova('nuova: giusta, niente da girare', '🔔 🟢 ABC Main 68 ❓9 · Kit 105', True, cartella=abc)
     prova('nuova: dalla forma di prima, con la sigla', '🟢 🔔 Main 68 ❓9 · Kit 105', True, cartella=abc, dice='"title": "🔔 🟢 ABC Main 68 ❓9 · Kit 105"')
     prova('nuova: la parallela prende la forma del progetto', '💛 🔔 Magazzino 48 · aspetta dominio', True, cartella=abc, dice='"title": "🔔 🟡 Magazzino 48 · aspetta dominio"')

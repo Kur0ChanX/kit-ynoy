@@ -443,6 +443,8 @@ with tempfile.TemporaryDirectory() as finto:
     r = subprocess.run(COMANDO, input=json.dumps({"tool_name": "Bash", "tool_input": DROP}),
                        capture_output=True, text=True, timeout=10, env={**os.environ, "CLAUDE_PROJECT_DIR": finto})
     DIFESE.append(("3 il motivo dice l'id e il messaggio", "difesa del progetto PT E203: usa la migrazione" in r.stdout))
+    caso({"difese": [voce()]}, "Bash", {"command": "ls -la docs"}, "passa", 0, "3b la stessa difesa non scatta su un altro comando")
+    caso({"difese": [voce(strumento="WebFetch")]}, "Bash", DROP, "passa", 0, "3c una difesa di WebFetch non scatta su Bash")
     caso({"difese": []}, "Bash", DROP, "passa", 0, "4 stesso comando senza difese")
     caso("{", "Bash", DROP, "passa", 1, "5 progetto.json rotto")
     caso({"difese": "x"}, "Bash", DROP, "passa", 1, "6 «difese» non è un elenco")

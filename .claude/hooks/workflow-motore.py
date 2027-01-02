@@ -10,6 +10,8 @@ PreToolUse su `Workflow`. Solo se la chat è su Fable (motore dell'ultima rispos
 (`effort.level` dell'hook o CLAUDE_EFFORT). Per ogni `agent(...)` del copione:
 - chat su Fable: serve `model`, oppure un `agentType` dedicato (cercatore, analista: decide il loro file);
 - chat a «max»: serve `effort`.
+Ordine scritto di Mario sul motore degli aiutanti (C22, 02/01): vale con qualunque motore della chat; dove manca si nega con le sue parole,
+mai Opus messo al posto di ciò che ha chiesto.
 Scritto apposta = resta (anche `model: 'fable'` o `effort: 'max'`). Opzioni non leggibili (una variabile): passa.
 Modo (`.claude/progetto.json` › "workflow_motore"): "nega" (di serie) = nega e dice quali righe; "metti" = solo per i
 copioni in linea li riscrive lui (`updatedInput` + "allow"), con un aiutante `__kitAgent` che mette `model: 'opus'` e
@@ -22,6 +24,15 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
+sys.dont_write_bytecode = True
+try:
+    from mittente import ordine_aiutanti
+except ImportError:  # kit installato a metà: come senza ordine
+    def ordine_aiutanti(registro):
+        return set(), set(), ''
+
+DEDICATI = ('cercatore', 'analista')  # il loro file dice Opus
 GENERICI = {'', 'general-purpose', 'claude', 'workflow-subagent'}
 LIVELLI = ('low', 'medium', 'high', 'xhigh', 'max')
 MARCA = '__kitAgent'
@@ -124,8 +135,8 @@ def chiave(testo, nome):
     return re.search(r'(?<![\w$.])[\'"]?%s[\'"]?\s*[:,}]' % nome, testo) is not None
 
 
-def mancano(args, fable, massimo):
-    """→ insieme di 'model'/'effort' che mancano a una chiamata; vuoto = a posto o non si sa."""
+def mancano(args, fable, massimo, motori=frozenset(), livelli=frozenset(), chat=''):
+    """→ insieme di 'model'/'effort' che mancano a una chiamata; vuoto = a posto o non si sa. `motori`, `livelli`: l'ordine scritto di Mario."""
     if len(args) < 2:
         opz = '{}'
     else:
@@ -142,11 +153,20 @@ def mancano(args, fable, massimo):
             via.add('model')
     if massimo and not chiave(opz, 'effort'):
         via.add('effort')
+    if motori:
+        scritto = re.search(r'(?<![\w$.])[\'"]?model[\'"]?\s*:\s*([\'"`])([^\'"`]*)\1', opz)
+        tipo = re.search(r'agentType\s*:\s*([\'"`])([^\'"`]*)\1', opz)
+        vero = scritto.group(2).lower() if scritto else 'opus' if tipo and tipo.group(2) in DEDICATI else chat
+        suo = any(x in vero for x in motori)
+        if not suo and not chiave(opz, 'model'):
+            via.add('model')
+        if livelli and (suo or 'model' in via) and not chiave(opz, 'effort'):
+            via.add('effort')
     return via
 
 
-def chat_su_fable(percorso):
-    """Motore dell'ultima risposta della chat principale (None = non si sa)."""
+def motore_chat(percorso):
+    """Motore dell'ultima risposta della chat principale ('' = non si sa)."""
     with open(percorso, 'rb') as f:
         f.seek(0, 2)
         f.seek(max(0, f.tell() - CODA))
@@ -162,8 +182,8 @@ def chat_su_fable(percorso):
             continue
         mod = str((v.get('message') or {}).get('model') or '')
         if mod and mod != '<synthetic>':
-            return 'fable' in mod.lower()
-    return None
+            return mod.lower()
+    return ''
 
 
 def modo(cwd):
@@ -219,10 +239,14 @@ def main():
     liv = str((d.get('effort') or {}).get('level') or os.environ.get('CLAUDE_EFFORT') or '')
     massimo = liv == 'max'
     try:
-        fable = bool(chat_su_fable(d.get('transcript_path') or ''))
+        chat = motore_chat(d.get('transcript_path') or '')
     except Exception:
-        fable = False
-    if not (fable or massimo):
+        chat = ''
+    fable = 'fable' in chat
+    motori, livelli, parole = ordine_aiutanti(d.get('transcript_path') or '')
+    if motori and (motori != {'opus'} or livelli):
+        m = 'nega'  # «metti» scriverebbe Opus alto al posto del suo ordine
+    if not (fable or massimo or motori):
         return 0
     if isinstance(i.get('script'), str):
         testo, dove = i['script'], 'nel copione'
@@ -237,7 +261,7 @@ def main():
     cc = chiamate(testo)
     if not cc:
         return 0  # nessun agent() o copione che non si legge: passa
-    buchi = [(r, mancano(a, fable, massimo)) for r, _, a in cc]
+    buchi = [(r, mancano(a, fable, massimo, motori, livelli, chat)) for r, _, a in cc]
     buchi = [(r, v) for r, v in buchi if v]
     if not buchi:
         return 0
@@ -248,6 +272,10 @@ def main():
     elenco = '; '.join('riga %d: manca %s' % (r, ' e '.join('`%s`' % k for k in sorted(v))) for r, v in buchi[:6])
     if len(buchi) > 6:
         elenco += '; e altre %d' % (len(buchi) - 6)
+    if motori:
+        return esci(dict(permissionDecision='deny', permissionDecisionReason=(
+            f'Mario ha scritto: «{parole}». Scrivi il suo motore (`model`: {" o ".join(sorted(motori))}) e il livello (`effort`'
+            f'{": " + " o ".join(sorted(livelli)) if livelli else ""}) in ogni agent() {dove} ({elenco}), poi rilancia: il suo ordine non si cambia in silenzio.')))
     cosa = []
     if fable:
         cosa.append("`model` (la chat è su Fable: senza, ogni aiutante eredita Fable; di norma 'opus', un altro solo se lo "

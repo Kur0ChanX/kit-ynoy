@@ -18,7 +18,7 @@ Errore nuovo che fa perdere tempo o lavoro: una riga qui, la riga completa in `d
 - **RVC E30** Mai dire «non è successo» senza una prova che lo possa vedere.
 - **RVC E31** Dopo lo squash: unire `main` PRIMA di ogni altro commit.
 - **RVC E37 E48 E49** Foto: io guardo una copia piccola, al massimo ~1000×1000 px (contano i pixel, non i KB; hook `foto-check.py`); a Mario un telefono per foto, una schermata per foto, pezzi alti al massimo ~1100 px.
-- **RVC E59** File di `.claude/`: ok di Mario (scritto) nella chat di quella sessione.
+- **RVC E59** File di `.claude/` cambiati da me: ok di Mario (scritto) nella chat di quella sessione; quelli del kit unico ce l'hanno già.
 - **RVC E60** Dopo un riavvio: unire la scorta e leggere `docs/ULTIMO-MESSAGGIO.md`.
 - **RVC E64** Scheda delle domande persa: rifarla subito, scritta anche in chiaro con le scelte numerate. Foto e domanda nello stesso messaggio.
 - **RVC E61** Prima di ogni push `git fetch`: lavoro di un'altra chat si unisce con un merge normale, mai forzare.

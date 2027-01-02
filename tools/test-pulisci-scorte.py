@@ -110,6 +110,10 @@ with tempfile.TemporaryDirectory() as tmp:
     controlla(rc == 0 and "già nel ramo (o col solo commit automatico): 3;" in out and "da guardare): 1; di altri rami: 1." in out and "(1 aperte in docs/CHI-FA-COSA.md, più questa)" in out
               and "01FFFFFFFFFF" in out and "01GGGGGGGGGG" in out and "01EEEEEEEEEE" not in out.split("Toglierebbe")[1]
               and "01DDDDDD" not in out.split("Toglierebbe")[1], "--unite a secco: via le 3 di sessioni chiuse, tenuta quella col lavoro")
+    # C29-b (31/12): in RVC «0 tolte, 43 tenute» senza dire perché: da fuori la causa non si poteva sapere
+    controlla(f"01DDDDDD/{ramo} ({vecchia[:4]}-{vecchia[4:6]}-{vecchia[6:]}) · messaggi del ramo non letti" in out and "perché restano: 1 messaggi del ramo non letti" in out,
+              "--unite: di ogni copia tenuta dice perché, e il conto dei perché")
+    controlla("di chat ancora aperte" in out, "--unite: dice quante copie sono di chat ancora aperte")
     rc, out = pulisci(repo, "--unite", "--cancella", "--mia", "01HHHHHHHHHH")
     dopo = rami_remoti(repo)
     controlla(rc == 0 and "Cancellate 3 di 3." in out
@@ -159,10 +163,41 @@ with tempfile.TemporaryDirectory() as tmp:
               "C2: via la scorta chiusa col solo commit automatico e i messaggi già nel ramo")
     controlla(f"scorta-principale-{recente}-01KKKKKKKKKK/{ramo}" in dopo and f"scorta-parallela-{vecchia}-01DDDDDD/{ramo}" in dopo,
               "C2: restano quella con un messaggio di Mario mai arrivato e quella col lavoro")
+    controlla("perché restano: 2 lavoro o messaggi mai arrivati nel ramo" in out and f"01KKKKKKKKKK/{ramo} (" in out and out.count("· lavoro o messaggi mai arrivati") == 2,
+              "C29-b: le due che restano dicono tutte e due perché")
     rc, out = pulisci(repo, "--unite", "--cancella", "--mia", "01HHHHHHHHHH")
     controlla(rc == 0 and "Cancellate 1 di 1." in out and "rimandate" not in out
               and f"scorta-principale-{recente}-01LLLLLLLLLL/claude/altro-ramo" not in rami_remoti(repo),
               "tetto di tempo: la notte dopo (col tempo) la scorta dell'altro ramo si guarda e va via")
+    # 4b-bis. Esame 02/01: i file che gli hook scrivono da soli (contatore del riassunto, misure) non sono lavoro. Una chat
+    #     chiusa subito dopo un riavvio li lasciava nella sua scorta, che restava per sempre. Con un messaggio nuovo o un file vero: resta.
+    RIA, RITI, NOTA = ".claude/riassunti/Chat.json", "docs/misure/riti.json", "docs/nota.md"
+    for f in (RIA, RITI):
+        os.makedirs(os.path.dirname(os.path.join(repo, f)), exist_ok=True)
+        open(os.path.join(repo, f), "w").write('{"n": 1}\n')
+    git(repo, "add", RIA, RITI)
+    git(repo, "commit", "-q", "-m", "file degli hook nel ramo")
+    for sess, cambia, extra in (("01SSSSSSSSSS", (RIA, RITI), ""), ("01TTTTTTTTTT", (RIA, NOTA), ""),
+                                ("01UUUUUUUUUU", (RIA,), "\n## 2026-11-03 11:00 · 01UUUUUUUUUU\nmai arrivato\n")):
+        git(repo, "checkout", "-q", "-b", "tmp")
+        for f in cambia:
+            open(os.path.join(repo, f), "w").write('{"n": 2, "di": "%s"}\n' % sess)
+        open(reg, "a").write(extra)
+        git(repo, "add", reg, *cambia)
+        git(repo, "commit", "-q", "-m", f"Scorta automatica {sess}")
+        git(repo, "push", "-q", "origin", f"HEAD:refs/heads/scorta-principale-{recente}-{sess}/{ramo}")
+        git(repo, "checkout", "-q", ramo)
+        git(repo, "branch", "-q", "-D", "tmp")
+    open(os.path.join(repo, RITI), "w").write('{"n": 3}\n')  # il ramo va avanti sulle stesse righe: senza la cura «vecchia»
+    git(repo, "add", RITI)
+    git(repo, "commit", "-q", "-m", "misure di oggi")
+    git(repo, "push", "-q", "origin", ramo)
+    rc, out = pulisci(repo, "--unite", "--cancella", "--mia", "01HHHHHHHHHH")
+    dopo = rami_remoti(repo)
+    controlla(rc == 0 and f"scorta-principale-{recente}-01SSSSSSSSSS/{ramo}" not in dopo, "coi soli file degli hook: via, anche se il ramo è andato avanti")
+    controlla(f"scorta-principale-{recente}-01TTTTTTTTTT/{ramo}" in dopo, "file degli hook più un file vero: resta")
+    controlla(f"scorta-principale-{recente}-01UUUUUUUUUU/{ramo}" in dopo, "file degli hook più un messaggio di Mario mai arrivato: resta")
+    git(repo, "push", "-q", "origin", "--delete", *[f"scorta-principale-{recente}-{s}/{ramo}" for s in ("01TTTTTTTTTT", "01UUUUUUUUUU")])
     # 4c. C469: cancellazione rifiutata dal remoto (come il contenitore in cloud, 09/11 «0 di 171»): dopo 3 rifiuti si ferma
     for sess in ("01MMMMMMMMMM", "01NNNNNNNNNN", "01PPPPPPPPPP", "01QQQQQQQQQQ"):
         git(repo, "push", "-q", "origin", f"{base}:refs/heads/scorta-principale-{recente}-{sess}/{ramo}")

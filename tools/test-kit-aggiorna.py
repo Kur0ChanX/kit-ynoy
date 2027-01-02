@@ -681,6 +681,25 @@ with tempfile.TemporaryDirectory() as BASE:
               and nel_commit(d) == FILE_82 and not segni(d), "caso 25: l'hook torna subito, il lavoro staccato finisce da solo",
               (subito, ancora, segni(d), detto(d)))
 
+    # 26 · l'hook stesso si rompe DOPO che installa ha scritto (02/01/2027: nessuna prova ci passava) → i file tornano quelli di prima
+    sano, rotto = HOOK, os.path.join(d, "..", "kit-aggiorna-rotto.py")
+    with open(sano, encoding="utf-8") as f:
+        testo_hook = f.read()
+    qui_si_rompe = '        nomi = sorted(r.split("  ", 2)[2] for r in (leggi(b, INSTALLATO)'
+    controlla(testo_hook.count(qui_si_rompe) == 1, "caso 26: il punto da rompere c'è ancora")
+    with open(rotto, "w", encoding="utf-8") as f:
+        f.write(testo_hook.replace(qui_si_rompe, '        open(os.path.join(b, ".git", "a-meta"), "w").write(leggi(b, "a.txt"))\n'
+                                   '        raise RuntimeError("guasto finto")\n' + qui_si_rompe))
+    d = progetto("c26")
+    versione_prima = leggi(d, VERSIONE)
+    HOOK = rotto
+    lavora(d, "nuovo", T0)
+    HOOK = sano
+    controlla(leggi(d, ".git/a-meta") == "a2\n" and leggi(d, "a.txt") == "a1\n" and leggi(d, VERSIONE) == versione_prima and tentativi(d, K82) == 1
+              and not segni(d) and "errore dell'hook kit-aggiorna a metà; rimesso il kit di prima" in detto(d)
+              and "errore dell'hook" in (leggi(d, ESITO_KIT) or ""), "caso 26: l'hook si rompe a metà → rimesso il kit di prima, detto, un tentativo, nessun lucchetto",
+              (leggi(d, ".git/a-meta"), leggi(d, "a.txt"), stato(d), detto(d), segni(d), leggi(d, ESITO_KIT)))
+
     server.shutdown()
 
 # C24 F1b (rilettura del Kit 125): la «riga rossa» dell'avviso è la riga che dice cosa non va, comunque la prova la scriva.

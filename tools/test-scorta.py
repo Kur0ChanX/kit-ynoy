@@ -1053,6 +1053,17 @@ with cartella() as t22:
     controlla(not os.path.exists(os.path.join(r, ".git", "scorta-ferma")) and su_github22(r) == creati[-1]
               and git(r, "show", f"{creati[-1]}:b.txt") == "arrivato dopo", "C24-g a: tutte e due spinte, nessun segno «ferma»")
 
+    r = banco22(t22, "senza-indice")  # indice di git sparito (contenitore caduto a metà): la scorta riparte dall'ultimo commit
+    scrivi22(r, ".gitignore", "*.tenuto\n")
+    scrivi22(r, "c.tenuto", "salvato anche se ignorato\n")  # è lui che si perdeva: «git add -A» da un indice vuoto lo salta
+    git(r, "add", "-f", ".gitignore", "c.tenuto")
+    git(r, "commit", "-q", "-m", "un file ignorato ma salvato")
+    tutti = set(git(r, "ls-tree", "-r", "--name-only", "HEAD").split())
+    os.remove(os.path.join(r, ".git", "index"))
+    creati = corsa22(t22, r, False)
+    controlla("c.tenuto" in tutti and len(creati) == 1 and git(r, "show", f"{creati[0]}:a.txt") == "due"
+              and tutti <= set(git(r, "ls-tree", "-r", "--name-only", creati[0]).split()), "senza l'indice di git: il lavoro si salva lo stesso, nessun file perso")
+
     r = banco22(t22, "occupato")
     import fcntl
     with open(os.path.join(r, ".git", "scorta-turno.lucchetto"), "a") as tengo:

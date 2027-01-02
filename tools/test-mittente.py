@@ -61,5 +61,49 @@ for cartella in ('.claude/hooks', 'tools'):
                 altri += [f'{cartella}/{f}:{n}' for n, r in enumerate(x, 1) if SUA.search(r)]
 ok('una lista sola: nessun altro file la rifà', not altri, altri)
 
+# Esame del 01/01/2027 (guasti finti): questi punti nessuna prova li guardava
+import json  # noqa: E402
+import tempfile  # noqa: E402
+umano = {'kind': 'human'}
+di = lambda testo, **altro: {'type': 'user', 'origin': umano, 'message': {'role': 'user', 'content': testo}, **altro}  # noqa: E731
+esito_con_testo = [{'type': 'text', 'text': 'usa opus'}, {'type': 'tool_result', 'tool_use_id': 't', 'content': 'x'}]
+ok('testo mescolato all\'esito di uno strumento: non è Mario', m.voce_di_mario(di(esito_con_testo)) == '')
+ok('un allegato che non è un messaggio in coda: non è Mario',
+   m.voce_di_mario({'type': 'attachment', 'attachment': {'type': 'file', 'origin': umano, 'prompt': 'usa opus'}}) == '')
+REGISTRO = [di('usa haiku'), di('uno'), di('due'), di('tre'), di('quattro'),
+            {'type': 'assistant', 'message': {'role': 'assistant', 'content': [{'type': 'text', 'text': 'uso sonnet'}]}},
+            di(esito_con_testo), di('pensiero medio', isMeta=True),
+            {'type': 'attachment', 'attachment': {'type': 'queued_command', 'origin': umano, 'prompt': 'metti Fable al massimo'}}]
+with tempfile.TemporaryDirectory() as td:
+    f = os.path.join(td, 'r.jsonl')
+    with open(f, 'w', encoding='utf-8') as g:
+        g.write('\n'.join(json.dumps(v, ensure_ascii=False) for v in REGISTRO) + '\nriga tagliata "user" {\n')
+    for quanti, atteso in ((5, {'fable', 'max'}), (6, {'fable', 'max', 'haiku'}), (1, {'fable', 'max'}), (0, set())):
+        avuto = m.scelte_di_mario(f, quanti)
+        ok(f'motori e livelli negli ultimi {quanti} messaggi di Mario', avuto == atteso, avuto)
+    ok('registro che non c\'è: nessuna scelta', m.scelte_di_mario(f + '-no') == set())
+
+# C22 (02/01): l'ordine di Mario sul motore degli aiutanti, anche dato tanti messaggi fa
+with tempfile.TemporaryDirectory() as d:
+    def detto(*testi, chi='human'):
+        f = os.path.join(d, 'o.jsonl')
+        with open(f, 'w', encoding='utf-8') as g:
+            g.write('\n'.join(json.dumps({'type': 'user', 'origin': {'kind': chi}, 'message': {'content': t}}, ensure_ascii=False) for t in testi) + '\n')
+        return m.ordine_aiutanti(f)
+    for testi, motori, livelli in (
+            (['metti altri 4 agenti in Fable extra'], {'fable'}, {'xhigh'}),
+            (['usa ultracode, tu su Fable a livello max'], {'fable'}, {'max'}),
+            (['Fable Ultra Code a livello max e 4 agenti Fable extra in aiuto'], {'fable'}, {'max', 'xhigh'}),
+            (['Al massimo 4 aiutanti insieme, con opus'], {'opus'}, set()),
+            (['Esamina la skill fable, è di alto livello'], set(), set()),
+            (['4 aiutanti con Fable extra', 'gli aiutanti mettili su opus'], {'opus'}, set()),
+            (['4 aiutanti con Fable extra'] + ['continua'] * 30, {'fable'}, {'xhigh'}),
+            (['metti 4 aiutanti'], set(), set())):
+        avuto = detto(*testi)
+        ok(f'ordine sugli aiutanti «{testi[0][:40]}»', (avuto[0], avuto[1]) == (motori, livelli), avuto)
+    ok('ordine sugli aiutanti: dice le parole di Mario', 'agenti in Fable' in detto('metti altri 4 agenti in Fable extra')[2])
+    ok('ordine scritto dalla macchina: non vale', detto('4 aiutanti con Fable extra', chi='task-notification')[0] == set())
+    ok('ordine: registro che non c\'è', m.ordine_aiutanti(d + '/no') == (set(), set(), ''))
+
 print('ERRORI:', errori)
 sys.exit(1 if errori else 0)

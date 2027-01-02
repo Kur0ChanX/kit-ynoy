@@ -22,7 +22,7 @@ import time
 
 KIT = "docs/kit-progetto"
 IMPORTA = "@docs/kit-progetto/REGOLE.md"
-TETTI = (("CLAUDE.md", 1000), (KIT + "/REGOLE.md", 7390))  # token, tetti di Mario (23/10; REGOLE 7390 dal kit 130 C24-zz; REGOLE 7320 dal kit 82; REGOLE 7200 dal kit 77; REGOLE 6100 Mario 12/11, 6150 dal kit 38.51, 6225 dal kit 41 C502, 6275 dal kit 42 C516, 6475 dal kit 47 C530, 6600 dal kit 48 C531, 6710 dal kit 54 C544, 6740 dal kit 55 E562, 6880 dal kit 58: chiavi e ambiente, 6940 dal kit 61 C561: controlli 🔎, 7080 dal kit 67 C565: le chat si parlano, 7160 dal kit 69 C568: follow-up)
+TETTI = (("CLAUDE.md", 1000), (KIT + "/REGOLE.md", 7420))  # token, tetti di Mario (23/10; REGOLE 7420 dal kit 150 C25; REGOLE 7390 dal kit 130 C24-zz; REGOLE 7320 dal kit 82; REGOLE 7200 dal kit 77; REGOLE 6100 Mario 12/11, 6150 dal kit 38.51, 6225 dal kit 41 C502, 6275 dal kit 42 C516, 6475 dal kit 47 C530, 6600 dal kit 48 C531, 6710 dal kit 54 C544, 6740 dal kit 55 E562, 6880 dal kit 58: chiavi e ambiente, 6940 dal kit 61 C561: controlli 🔎, 7080 dal kit 67 C565: le chat si parlano, 7160 dal kit 69 C568: follow-up)
 CARATTERI_PER_TOKEN = 2.1  # stima tarata su /context vero (23/10)
 PREFERENZE = (KIT + "/PREFERENZE-CHAT.txt", "docs/PREFERENZE-CLAUDE.md")
 # Dal Kit 39 (Mario 18/11 «va bene 2 cifre»): «Kit N», un numero che cresce di 1; si legge ancora la forma vecchia «kit N.M».
@@ -223,32 +223,36 @@ DIVIETI_AMBIENTE = ("git push -f", "git reset --hard", "rm -rf")  # i tre che de
 def guardia_ambiente():
     """C569 (E607, 02/12): lo script d'avvio dell'ambiente rifatto a mano ha perso le righe della guardia e per 30 minuti
     nessuna chat se n'è accorta. Solo nel cloud: sul PC la guardia dell'ambiente non c'è (resta quella del progetto).
-    Guarda i tre pezzi che lo script scrive: `guardia-sempre.sh`, i divieti e l'hook PreToolUse che la chiama."""
+    Guarda i tre pezzi che lo script scrive: `guardia-sempre.sh`, i divieti e l'hook PreToolUse che la chiama. Il kit unico
+    mette da solo la stessa difesa nello stesso posto (guardia e divieti in ~/.claude/settings.json): dove c'è, vale quella."""
     if os.environ.get("CLAUDE_CODE_REMOTE") != "true":
         return ""
     conf = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
-    mancano = [] if os.path.isfile(os.path.join(conf, "guardia-sempre.sh")) else ["~/.claude/guardia-sempre.sh"]
     try:
         with open(os.path.join(conf, "settings.json"), encoding="utf-8") as f:
             impostazioni = json.load(f)
     except (OSError, ValueError):
         impostazioni = {}
     impostazioni = impostazioni if isinstance(impostazioni, dict) else {}
+    prima = impostazioni.get("hooks") if isinstance(impostazioni.get("hooks"), dict) else {}
+    prima = json.dumps(prima.get("PreToolUse") or [])
+    unico = (".kit-ynoy/corrente/.claude/hooks/" in prima and "guardia.py" in prima
+             and os.path.isfile(os.path.expanduser("~/.kit-ynoy/corrente/.claude/hooks/guardia.py")))
+    mancano = [] if unico or os.path.isfile(os.path.join(conf, "guardia-sempre.sh")) else ["~/.claude/guardia-sempre.sh"]
     permessi = impostazioni.get("permissions") if isinstance(impostazioni.get("permissions"), dict) else {}
     divieti = permessi.get("deny") if isinstance(permessi.get("deny"), list) else []
     assenti = [d for d in DIVIETI_AMBIENTE if d not in " ".join(x for x in divieti if isinstance(x, str))]
     if assenti:
         mancano.append("i divieti (" + ", ".join(assenti) + ") in ~/.claude/settings.json")
-    hooks = impostazioni.get("hooks") if isinstance(impostazioni.get("hooks"), dict) else {}
-    if "guardia-sempre.sh" not in json.dumps(hooks.get("PreToolUse") or []):
+    if not unico and "guardia-sempre.sh" not in prima:
         mancano.append("l'hook PreToolUse che chiama la guardia")
     if not mancano:
         return ""
-    return ("ATTENZIONE guardia dell'ambiente (C569, E607): manca " + "; ".join(mancano) + ". Lo script d'avvio di "
-            "questo ambiente non ha le righe della guardia: se gli hook del progetto si spengono (es. add_repo) nessun "
-            "divieto ferma i comandi pericolosi. Dillo a Mario nel blocco «⚠️» (una riga, col nome dell'ambiente da "
-            "get_session); si ripara dalla chat che cura gli ambienti, con una chat-sonda, mai con "
-            "righe da incollare a mano (E607).")
+    return ("ATTENZIONE guardia dell'ambiente (C569, E607): manca " + "; ".join(mancano) + ". Oggi i comandi pericolosi li ferma "
+            "la guardia del progetto; manca la riserva, che serve se gli hook del progetto si spengono (es. add_repo: non usarlo). "
+            "Nessuna chat può ripararla da qui: cambiare l'ambiente è fra i divieti, e le righe incollate a mano la ruppero (E607). "
+            "La mette da solo il kit unico, quando Mario decide di passarci questo progetto (Casa del Kit, voce C26). A Mario una "
+            "riga nel blocco «⚠️» solo la prima volta; poi basta la riga in «Aspetta Mario» o nel diario.")
 
 
 PREAVVISI = (200000, 270000)  # come VALORI di soglia-riassunto.py; li cambia «preavvisi» di .claude/riassunto.json

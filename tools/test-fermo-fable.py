@@ -66,6 +66,14 @@ def prova():
             st = m.leggi(s2)
             controlla(st.get("cambio") == "claude-opus-5-5" and int(st.get("quando") or 0) > 0, "cambio salvato con l'ora")
             controlla(m.motore_ora(s2, st) == "claude-opus-5-5", "il cambio di Mario vince sul registro")
+            # C22 (02/01): un cambio fatto da Claude Code (controllo di sicurezza) non è una scelta di Mario, e la chat lo sa subito
+            s9 = dict(s2, session_id="auto9", from_model="claude-fable-5-2", to_model="claude-opus-4-8")
+            detto = hook(base, "cambio", dict(s9, source="auto"))
+            controlla("non l'ha scelto Mario" in detto and "claude-opus-4-8" in detto and "salva" in detto, f"cambio da solo: lo dice ({detto[:90]})")
+            controlla(m.leggi(s9).get("da") == "auto", "cambio da solo: resta scritto")
+            controlla(hook(base, "cambio", dict(s9, source="resume")) == "" and m.leggi(s9).get("da") == "auto", "ripresa della chat sullo stesso motore: resta «da solo»")
+            controlla(hook(base, "cambio", dict(s9, source="auto", from_model="claude-opus-4-8")) == "", "stesso motore: muto")
+            controlla(hook(base, "cambio", dict(s9, to_model="claude-opus-5-6", source="user")) == "" and m.leggi(s9).get("da") != "auto", "poi sceglie Mario: muto, è suo")
             # C21: dopo il cambio vale chi risponde davvero (limite finito, motore occupato), dal messaggio dopo
             def storia(*righe):
                 f = os.path.join(base, "storia.jsonl")

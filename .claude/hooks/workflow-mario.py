@@ -25,9 +25,11 @@ try:
 except ImportError:  # kit installato a metà: il guasto si vede dentro main, che lo scrive e lascia passare
     mittente = None
 
-ACCENDE = re.compile(r'\bultracode\b|\b(?:usa|usare|lancia|avvia|parti|vai)\b[^\n.?!]{0,30}\bworkflow\b', re.I)
+ULTRA = r'ultra[\s-]?code?'  # come lo scrive davvero Mario, anche a voce: «ultracod», «Ultra Code» (C22)
+ACCENDE = re.compile(r'\b' + ULTRA + r'\b|\b(?:usa|usare|lancia|avvia|parti|vai)\b[^\n.?!]{0,30}\bworkflow\b', re.I)
 SPEGNE = re.compile(r'\b(?:ferma|fermati|niente|senza|spegni|basta|stop|non\s+usare|non\s+voglio)\b[^\n.?!]{0,20}'
-                    r'\b(?:ultracode|workflow)\b|\bno\s+(?:ultracode|workflow)\b', re.I)
+                    r'\b(?:' + ULTRA + r'|workflow)\b|\bno\s+(?:' + ULTRA + r'|workflow)\b', re.I)
+RIGA = re.compile(ULTRA + '|workflow', re.I)
 FINE_FRASE = re.compile(r'[.!?\n]')
 
 
@@ -54,7 +56,7 @@ def stato(percorso):
     acceso, parole = False, ''
     with open(percorso, encoding='utf-8', errors='replace') as f:
         for riga in f:
-            if 'ultracode' not in riga.lower() and 'workflow' not in riga.lower():
+            if not RIGA.search(riga):
                 continue  # la gran parte delle righe: niente da leggere
             try:
                 voce = json.loads(riga)

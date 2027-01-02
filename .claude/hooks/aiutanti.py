@@ -14,6 +14,8 @@ Parallel Search, «ricerca sul web»…) con motore leggero (Sonnet, Haiku) o co
 basso, medio o non scelto → nega. Passano `fork` (motore della chat) e Opus o Fable con `effort` alto, extra o max;
 un motore sotto quello della chat (Opus con la chat su Fable; motore letto dal registro `transcript_path`) o non
 scelto (Explore, Plan… senza `model`) → nega. Motore o pensiero che Mario ha nominato negli ultimi messaggi → passa: li sceglie lui (Kit 148).
+Ordine scritto di Mario sul motore degli aiutanti («4 agenti in Fable extra», C22): chi lancia lo scrive, sennò nega con le sue parole;
+un altro motore scritto apposta passa.
 Un guasto dell'hook lascia passare (non ferma il lavoro). Prova: python3 -I tools/test-aiutanti.py
 """
 import json
@@ -24,10 +26,13 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
 sys.dont_write_bytecode = True
 try:
-    from mittente import scelte_di_mario
+    from mittente import ordine_aiutanti, scelte_di_mario
 except ImportError:  # kit installato a metà: vale il motore di serie, come prima
     def scelte_di_mario(registro):
         return set()
+
+    def ordine_aiutanti(registro):
+        return set(), set(), ''
 
 GENERICI = {'', 'general-purpose', 'claude'}
 MOTIVO = ('Aiutante generico senza motore scelto: prenderebbe quello della chat (12-14/12: 15 aiutanti su 22 con Fable, '
@@ -96,6 +101,20 @@ def ricerca_debole(i, registro=''):
     return '' if pensiero in PIENI or pensiero in suoi else f'pensiero {pensiero or "non scelto (resta medio)"}'
 
 
+def contro_ordine(i, registro):
+    """→ cosa manca rispetto all'ordine scritto di Mario sugli aiutanti, '' se va bene o se non c'è un ordine."""
+    tipo = str(i.get('subagent_type') or '').strip()
+    if tipo in ('fork', 'web-fetch') or not registro:
+        return ''
+    motori, livelli, parole = ordine_aiutanti(registro)
+    scritto = famiglia(i.get('model'))
+    vero = scritto or MOTORE_DEL_TIPO.get(tipo, '')
+    manca = [] if not motori or vero in motori or scritto else ['`model` (%s)' % ' o '.join(sorted(motori))]
+    if motori and livelli and (manca or vero in motori) and not i.get('effort'):
+        manca.append('`effort` (%s)' % ' o '.join(sorted(livelli)))
+    return f'Mario ha scritto: «{parole}». Qui manca {" e ".join(manca)}: scrivilo e rilancia, il suo ordine non si cambia in silenzio.' if manca else ''
+
+
 def nega(motivo):
     print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': 'deny',
                                              'permissionDecisionReason': motivo}}, ensure_ascii=False))
@@ -109,6 +128,10 @@ def main():
     if d.get('tool_name') != 'Agent':
         return 0
     i = d.get('tool_input') or {}
+    contro = contro_ordine(i, str(d.get('transcript_path') or ''))
+    if contro:
+        nega(contro)
+        return 0
     if str(i.get('subagent_type') or '').strip() in GENERICI and not str(i.get('model') or '').strip():
         nega(MOTIVO)
         return 0

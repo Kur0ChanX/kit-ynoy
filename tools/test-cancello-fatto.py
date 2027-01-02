@@ -185,7 +185,8 @@ try:
     r = subprocess.run([sys.executable, "-I", HOOK], input=json.dumps({"transcript_path": "/non/esiste"}), capture_output=True, text=True, env=env)
     controlla(r.returncode == 0, "transcript che non c'è = silenzio")
 
-    # Modo commit (C333, E208): secondo sguardo dopo un git commit, una volta ogni 15 minuti, mai blocca.
+    # Modo commit: dopo un commit o un merge parla solo di fatti (file tolti, promesse rotte); mai blocca. Il promemoria «Secondo sguardo» è
+    # stato spento il 31/12 (C25, prova del senza): 132 scatti in 3 giorni, nei testi letti dopo lo scatto nessun difetto trovato da lui.
     def sguardo(entrata, risposta=None, nome="Bash", extra=None):
         dati = {"tool_name": nome, "tool_input": entrata, "tool_response": risposta or {"stdout": "1 file changed"},
                 "session_id": "sess-a"}
@@ -195,31 +196,14 @@ try:
         controlla(r.returncode == 0 and r.stderr == "", "modo commit: mai blocca")
         return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else ""
     os.makedirs(os.path.join(progetto, ".git"), exist_ok=True)
-    mem = os.path.join(progetto, ".git", "secondo-sguardo.json")
-    if os.path.exists(mem):
-        os.remove(mem)
     controlla(sguardo({"command": "git status"}) == "", "senza commit = silenzio")
     controlla(sguardo({"command": "git commit -qm x"}, {"stdout": "nothing to commit, working tree clean"}) == "",
               "commit vuoto = silenzio")
     controlla(sguardo({"command": "git commit --dry-run -m x"}) == "", "commit di prova = silenzio")
     controlla(sguardo({"command": "echo 'dopo un `git commit` riuscito' >> docs/X.md"}) == "", "git commit dentro un testo = silenzio")
     controlla(sguardo({"command": "git commit"}, nome="Write") == "", "altro strumento = silenzio")
-    testo = sguardo({"command": "git add -A && git commit -qm 'C1: cosa'"})
-    controlla("Secondo sguardo" in testo and "c'è già" in testo and "dove lo vede Mario" in testo,
-              "commit riuscito = secondo sguardo con le domande", testo)
-    controlla(sguardo({"command": "git -C . commit -qm y"}) == "", "secondo commit entro 15 minuti = silenzio")
-    with open(mem, "w", encoding="utf-8") as f:
-        json.dump({"ultimo": time.time() - 16 * 60, "sessione": "sess-a"}, f)
-    corto =sguardo({"command": "git -C . commit -qm y"})
-    controlla(corto != "", "dopo 15 minuti = di nuovo")
-    # C469 fase 2 (rapporto 14 voce 9): intero la prima volta della sessione, poi corto; mai negli aiutanti.
-    controlla("Secondo sguardo" in corto and "c'è già?" in corto and len(corto) < 200 and "dove lo vede Mario" not in corto,
-              "stessa sessione, secondo avviso = testo corto", corto)
-    with open(mem, "w", encoding="utf-8") as f:
-        json.dump({"ultimo": time.time() - 16 * 60, "sessione": "sess-a"}, f)
-    controlla(sguardo({"command": "git -C . commit -qm y"}, extra={"agent_id": "ag1"}) == "", "aiutante = silenzio")
-    nuovo = sguardo({"command": "git -C . commit -qm y"}, extra={"session_id": "sess-b"})
-    controlla("dove lo vede Mario" in nuovo, "sessione nuova = di nuovo il testo intero", nuovo)
+    controlla(sguardo({"command": "git add -A && git commit -qm 'C1: cosa'"}) == "" and not os.path.exists(os.path.join(progetto, ".git", "secondo-sguardo.json")),
+              "commit riuscito senza guasti = silenzio")
     r = subprocess.run([sys.executable, "-I", HOOK, "commit"], input="rotto", capture_output=True, text=True, env=env)
     controlla(r.returncode == 0 and r.stdout == "", "modo commit, entrata rotta = silenzio")
 

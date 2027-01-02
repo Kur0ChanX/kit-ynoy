@@ -21,9 +21,12 @@ QUI = os.path.dirname(os.path.abspath(__file__))
 BASE = os.environ.get("CLAUDE_PROJECT_DIR") or os.path.dirname(QUI)
 sys.path.insert(0, os.path.join(os.path.dirname(QUI), ".claude", "hooks"))  # gli hook del repo di questo script
 try:
-    from scorta import sessioni_attive, sessione_corta, lavoro_della_scorta, FILE_REGISTRO, ARCHIVIO, configura_driver
+    from scorta import sessioni_attive, sessione_corta, lavoro_della_scorta, FILE_REGISTRO, ARCHIVIO, FILE_SCORTA, configura_driver, messaggi_nuovi
 except Exception:  # noqa: BLE001
-    FILE_REGISTRO, ARCHIVIO = {}, ""
+    FILE_REGISTRO, ARCHIVIO, FILE_SCORTA = {}, "", ()
+
+    def messaggi_nuovi(scorta, head="HEAD"):
+        return ["non so"]
 
     def configura_driver():
         pass
@@ -37,12 +40,17 @@ except Exception:  # noqa: BLE001
     def sessione_corta(sessione):
         return (re.match(r"[A-Za-z0-9]*", re.sub(r"^(session|cse)_", "", str(sessione or ""))).group(0))[:12]
 GIORNI = 30
+# Li scrivono gli hook da soli (contatore del riassunto, misure): non sono lavoro di nessuno. Una chat chiusa subito dopo un
+# riavvio li lasciava nella sua scorta, che restava per sempre (02/01: 149 scorte su 3939 erano così). SOLO qui, per le chat
+# chiuse: una chat che riparte li riprende ancora dalla sua scorta (`lavoro_della_scorta` non cambia).
+DEGLI_HOOK = (".claude/riassunti/", "docs/misure/riti.json", "docs/misure/riti-storia.jsonl")
 # Tetto di tempo (22/12): una scorta di un ALTRO ramo non ancora nel ramo di lavoro va aperta per guardarla, circa 1 secondo
 # l'una (misura: 6 scorte, 6,8 s), e il lavoro su GitHub si ferma a 5 minuti: con 200 scorte del ramo di prima non finirebbe
 # mai. Oltre TEMPO secondi le altre passano alla notte dopo, in un ordine che cambia ogni notte: nessuna resta sempre in fondo.
 # Quelle del ramo di lavoro e quelle già nel ramo (controllo veloce) si guardano sempre tutte.
 TEMPO = 120
 RIMANDATE = []  # lasciate alla notte dopo dall'ultimo `scegli`
+PERCHE = {}     # C29-b (31/12): nome della copia tenuta → perché resta. «0 tolte, 43 tenute» da solo non diceva dove guardare
 TESTA_MSG = re.compile(r"^\+?## (\d{4}-\d{2}-\d{2} \S+) · ([A-Za-z0-9]+)", re.M)  # «## 2026-11-09 18:27 · 01FINTaxYwFh»
 NOME = re.compile(r"scorta-(principale|parallela)(?:-(\d{8})-([A-Za-z0-9]{1,12}))?/(.+?)(?:-ferma-(\d{8})-\d{6}-[0-9a-f]+)?")
 FILTRO = "blob:limit=200k"  # E381: testi e codice sì (279 MB in tutta la storia, 11/11), foto no (arrivano solo se servono)
@@ -129,6 +137,7 @@ def scegli(voci, ramo, giorni=GIORNI, oggi=None, unite=False, attive=None, mia="
         run("fetch", "-q", "--unshallow", "origin", timeout=600)
     via, tenute = [], []
     RIMANDATE.clear()
+    PERCHE.clear()
     visti = messaggi_nel_ramo(ramo) if unite else set()
     inizio = time.monotonic()
     for v in vecchie:
@@ -161,13 +170,28 @@ def solo_automatica(v, ramo, visti):
     """C469 C2 (Mario 09/11 «vai come consiglio»): scorta di sessione chiusa col solo commit automatico (file della
     scorta: ultimo messaggio, registro, ultima risposta) mai unito. Si toglie solo se unirla non porta niente E ogni
     messaggio di Mario della sua sessione è già arrivato nel ramo: un messaggio mai arrivato la tiene (E290)."""
-    if not visti or lavoro_della_scorta(f"origin/{v[0]}", head=f"origin/{ramo}") != "niente":
+    if not visti:
+        PERCHE[v[0]] = "messaggi del ramo non letti: nel dubbio resta"
+        return False
+    porta = lavoro_della_scorta(f"origin/{v[0]}", head=f"origin/{ramo}")
+    if porta != "niente" and not solo_degli_hook(f"origin/{v[0]}", f"origin/{ramo}"):
+        PERCHE[v[0]] = "il ramo ha poi cambiato le stesse righe" if porta == "vecchia" else "lavoro o messaggi mai arrivati nel ramo"
         return False
     for f in FILE_REGISTRO.values():
         rc, testo = run("show", f"origin/{v[0]}:{f}")
         if rc == 0 and any(m[1] == v[3] and m not in visti for m in TESTA_MSG.findall(testo)):
+            PERCHE[v[0]] = "un messaggio di Mario mai arrivato nel ramo"
             return False
     return True
+
+
+def solo_degli_hook(scorta, ramo):
+    """Da dove si è staccata dal ramo, la scorta ha cambiato solo file scritti dagli hook (più quelli della scorta stessa) e
+    non porta messaggi nuovi. Nel dubbio (niente punto in comune, git che non risponde) no: la scorta resta."""
+    rc, base = run("merge-base", ramo, scorta)
+    rc2, file = run("diff", "--name-only", base, scorta) if base and not rc else (1, "")
+    return not rc2 and not messaggi_nuovi(scorta, ramo) and all(
+        f in FILE_SCORTA or f.startswith((ARCHIVIO + "/", CONSUMO, *DEGLI_HOOK)) for f in file.splitlines())
 
 
 def lucchetto():
@@ -313,10 +337,16 @@ def main(argv=None):
     else:
         print(f"Scorte del ramo {a.ramo} su GitHub: {len(voci)}; più vecchie di {a.giorni} giorni e già nel ramo: {len(via)}; "
               f"vecchie con lavoro non nel ramo (restano, da guardare): {len(tenute)}.")
+    if a.unite:
+        conto = {p: sum(PERCHE.get(v[0]) == p for v in tenute) for p in sorted(set(PERCHE.values()))}
+        if any(conto.values()):
+            print("  perché restano: " + " · ".join(f"{n} {p}" for p, n in conto.items() if n))
+        vive = [v for v in voci if v[3] and v[3] in attive]
+        print(f"  di chat ancora aperte, mai toccate: {len(vive)}, di cui messe da parte: {sum('-ferma-' in v[0] for v in vive)}")
     if RIMANDATE:
         print(f"  rimandate alla notte dopo (tetto di {a.tempo} secondi per le scorte degli altri rami): {len(RIMANDATE)}")
     for nome, _, data, _ in (tenute if a.elenco else tenute[:10]):  # C469 A1: in chat solo 10 (181 righe = ~6k token)
-        print(f"  tenuta: {nome} ({data[:4]}-{data[4:6]}-{data[6:]})")
+        print(f"  tenuta: {nome} ({data[:4]}-{data[4:6]}-{data[6:]})" + (f" · {PERCHE[nome]}" if nome in PERCHE else ""))
     if len(tenute) > 10 and not a.elenco:
         print(f"  … e altre {len(tenute) - 10} tenute (elenco intero: --elenco)")
     if not via:

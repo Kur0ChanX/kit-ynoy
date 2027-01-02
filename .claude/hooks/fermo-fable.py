@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Motore di adesso della chat, letto da piano.py (il sigillo di un piano lo mette solo Fable). Vale per tutti gli account.
 - avvio  (SessionStart): salva il motore con cui nasce la sessione (campo `model`, non sempre presente);
-- cambio (PostModelSwitch): salva il motore scelto da Mario (`to_model`).
+- cambio (PostModelSwitch): salva il motore nuovo (`to_model`) e chi l'ha cambiato (`da`: il `source` della guida hooks, letta il 02/01). «auto» =
+  Claude Code da solo (controllo di sicurezza, motore occupato): non è una scelta di Mario, e la chat lo sa subito (C22).
 Stato in .git/fermo-fable-<sessione>.json (fuori dal repo). Esce sempre 0: un errore non ferma mai la chat.
 """
 import datetime
@@ -117,8 +118,14 @@ def main():
         elif modo == 'cambio':
             if dati.get('to_model'):
                 st = leggi(dati)
-                st.update(cambio=str(dati['to_model']), quando=int(time.time()))
+                nuovo, da = str(dati['to_model']), str(dati.get('source') or '')
+                if da == 'resume' and nuovo == st.get('cambio'):
+                    da = st.get('da') or da  # la chat riaperta ritrova lo stesso motore: chi l'aveva cambiato resta scritto
+                st.update(cambio=nuovo, quando=int(time.time()), da=da)
                 scrivi(dati, st)
+                if dati.get('source') == 'auto' and str(dati.get('from_model') or '') != nuovo:
+                    print(f'⚠️ Claude Code ha cambiato motore da solo: adesso {nuovo}, non l\'ha scelto Mario. Finisci il passo in corso, salva, '
+                          'dillo a Mario in una riga (rimette lui il suo dal menu del motore) e non cominciare passi delicati.')
     except Exception:  # noqa: BLE001  (lo scrive la coda qui sotto)
         raise
     return 0

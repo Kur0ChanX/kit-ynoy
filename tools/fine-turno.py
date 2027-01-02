@@ -319,6 +319,13 @@ def main():
         pezzi.insert(1 if da_fare else 0, f'GIÀ DETTO (Mario non ha scritto dopo: NON ripeterlo; {quanto}):\n' + '\n'.join('- ' + r for r in righe_dette[-14:]))
     devo = '' if detti or lavora else una_volta(gitdir, devo)
     conta = dc.conta_aperte([n for n in aperte if n not in adesso], gia, lavora, progetto) if lavora or detti else ''
+    try:  # C35: una parte per ogni messaggio scritto da Mario a lavoro in corso
+        suoi = modulo('risposte_dovute', '.claude', 'hooks', 'risposte_dovute.py').del_turno(registro)[0] if registro else []
+        if len(suoi) > 1:
+            pezzi.append(f'RISPOSTE DOVUTE: Mario in questo turno ha scritto {len(suoi)} messaggi. Nel finale una parte per ognuno, in '
+                         'quest\'ordine, aperta dalle sue parole:\n' + '\n'.join('- ' + modulo('risposte_dovute', '.claude', 'hooks', 'risposte_dovute.py').inizio(s) for s in suoi))
+    except Exception:  # noqa: BLE001  (kit installato a metà o registro che non si legge)
+        pass
     fondo = [x for x in (devo, aspettano, conta, blocchi) if x]  # le domande per ultime: le legge senza scorrere (Mario 23/12)
     if fondo:
         scade = 'vale finché riparti da sola: se togli la sveglia o fermi l\'aiutante, rilancia questo comando; ' if lavora else ''

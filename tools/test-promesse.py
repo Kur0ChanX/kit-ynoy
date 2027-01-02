@@ -406,4 +406,17 @@ rc, err, scritto = col_guasto("stop(dati)", entrata=json.dumps({"last_assistant_
 controlla(rc == 0 and not err and "guasto finto" in scritto, "D8: guasto da hook: la chat non si ferma, il guasto resta scritto",
           f"esce {rc} · {err!r} · {scritto!r}")
 
+# Senza «last_assistant_message» il messaggio si legge dal registro: solo quello dopo l'ultima parola di Mario, a pezzi compresi.
+for prima, pezzi, atteso in (("Guarda.", ["Tutto bene.", "Caricherò la bolla di ieri."], 2), ("Caricherò la bolla di ieri.", ["Tutto bene."], 0)):
+    p = progetto()
+    try:
+        righe = [{"type": "assistant", "message": {"content": [{"type": "text", "text": prima}]}}, {"type": "user", "message": {"content": "vai"}}]
+        righe += [{"type": "assistant", "message": {"content": [{"type": "text", "text": x}]}} for x in pezzi]
+        with open(os.path.join(p, "registro.jsonl"), "w", encoding="utf-8") as fh:
+            fh.write("".join(json.dumps(x, ensure_ascii=False) + "\n" for x in righe) + "riga storta\n")
+        r = lancia(p, entrata=json.dumps({"transcript_path": os.path.join(p, "registro.jsonl"), "stop_hook_active": False}))
+        controlla(r.returncode == atteso and ("Caricherò la bolla" in r.stderr) == (atteso == 2), f"messaggio letto dal registro → {atteso}", f"esce {r.returncode} · {r.stderr!r}")
+    finally:
+        shutil.rmtree(p)
+
 print(f"test-promesse: {ok_n} controlli ok")

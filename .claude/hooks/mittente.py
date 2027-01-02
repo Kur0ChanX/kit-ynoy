@@ -74,3 +74,34 @@ def scelte_di_mario(registro, quanti=5):
     except (ImportError, OSError, TypeError):
         return set()
     return trovate
+
+
+AIUTANTI = re.compile(r'\b(?:aiutant[ei]|agent[ei]|ultra[\s-]?code?)\b', re.I)
+MOTORI = ('haiku', 'sonnet', 'opus', 'fable')
+_ATTACCATO = r'\b(?:%s|livello|pensiero)(?:\s+[\d.]+)?\s+(?:(?:a|con)\s+)?(?:(?:livello|pensiero)\s+)?(?:%%s)\b' % '|'.join(MOTORI)
+
+
+def ordine_aiutanti(registro):
+    """→ (motori, livelli, parole) dell'ultimo messaggio in cui Mario nomina aiutanti, agenti o ultracode E un motore; (set(), set(), '') se non c'è.
+    Vale anche dato tanti messaggi fa (C22, Mario 02/01: aveva scritto «Fable extra» e il kit metteva Opus in silenzio). Il livello conta solo
+    attaccato al motore o a «livello»: «al massimo 4 aiutanti» è un numero."""
+    letti = 0
+    try:
+        import fondo_registro
+        for riga in fondo_registro.righe_dal_fondo(registro):
+            letti += len(riga)
+            if letti > TETTO:
+                break
+            if '"tool_result"' in riga or '"user"' not in riga and 'queued_command' not in riga or not AIUTANTI.search(riga):
+                continue
+            try:
+                testo = voce_di_mario(json.loads(riga))
+            except ValueError:  # riga tagliata
+                continue
+            motori = {m for m in MOTORI if re.search(rf'\b{m}\b', testo, re.I)}
+            if motori and AIUTANTI.search(testo):
+                livelli = {n for n, modo in SCELTE.items() if n not in MOTORI and re.search(_ATTACCATO % modo, testo, re.I)}
+                return motori, livelli, ' '.join(testo.split())[:160]
+    except (ImportError, OSError, TypeError):
+        pass
+    return set(), set(), ''

@@ -15,7 +15,7 @@ FILO = re.compile(r'\s*─{3,}')
 ORNI = r'[\s>*#_]*'
 TESTATE = [(nome, re.compile(ORNI + segno, re.I)) for nome, segno in (
     ('fondo', r'(?:⚠️?[\s*_]*)?Aspettano te[\s*_]*(?:[:·]|$)|📮[\s*_]*Domande aperte'),
-    ('opus', r'🛑[\s*_]*Ora metti Opus'),
+    ('opus', r'🛑[\s*_]*Ora (?:metti|vai con) Opus'),
     ('domande', r'❓'),
     ('passi', r'👉[\s*_]*DA FARE TU'),
     ('provare', r'🔎[\s*_]*DA PROVARE'),
@@ -24,6 +24,7 @@ TESTATE = [(nome, re.compile(ORNI + segno, re.I)) for nome, segno in (
     ('attenzione', r'⚠️?[\s*_]*ATTENZIONE'),
 )]
 ELENCO = re.compile(r'[ \t]*[-·•*][ \t]')
+SERVE = re.compile(ORNI + r'A cosa serve', re.I)
 DOMANDA = re.compile(r'[^\w\n]*DOMANDA\W{0,4}([A-Z]{1,2})(\d+)\b')
 CHIEDONO = ('domande', 'passi', 'provare')
 
@@ -60,8 +61,9 @@ def senza(testo, *nomi):
 
 
 def riproposto(testo):
-    """Un blocco (o una domanda) con «🔁» nella testata o nella prima riga è già stato chiesto: non chiede di nuovo (tools/riproponi.py)."""
-    return any('🔁' in r for r in [r for r in testo.split('\n') if r.strip()][:2])
+    """Un blocco (o una domanda) con «🔁» nella testata o nella prima riga è già stato chiesto: non chiede di nuovo (tools/riproponi.py).
+    La riga «A cosa serve: …» non conta: sotto «👉 DA FARE TU» la vuole per prima domande-chiare.py (fermata a vuoto del 31/12)."""
+    return any('🔁' in r for r in [r for r in testo.split('\n') if r.strip() and not SERVE.match(r)][:2])
 
 
 def nuove(testo):
@@ -80,11 +82,11 @@ def chiede(testo, *nomi):
 
 
 def decisiva(testo):
-    """Una 🛑 nuova: nella testata o nel titolo di una domanda, in una scelta numerata, o «🛑 Ora metti Opus». Nel fondo o con «🔁» è vecchia."""
+    """Una 🛑 nuova: nella testata o nel titolo di una domanda, in una scelta numerata, o «🛑 Ora vai con Opus». Nel fondo o con «🔁» è vecchia."""
     return opus(testo) or any('🛑' in r and '🔁' not in r and (re.search(r'\bDOMAND[AE]\b|❓', r) or re.match(r'[\s*_]*\d+\s*[.·)]', r))
                               for r in senza(testo, 'fondo').split('\n'))
 
 
 def opus(testo):
-    """«🛑 Ora metti Opus»: Fable ha finito, la chat si ferma del tutto (Mario 25/12)."""
+    """«🛑 Ora vai con Opus» (prima: «Ora metti Opus»): Fable ha finito, la chat si ferma del tutto (Mario 25/12)."""
     return bool(blocco(testo, 'opus'))

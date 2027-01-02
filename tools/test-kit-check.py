@@ -119,7 +119,7 @@ try:
     controlla(g == u, "C569: sul PC (fuori dal cloud) silenzio anche senza guardia", g)
     g = riga(cartella, **nube)
     controlla(g.startswith("ATTENZIONE guardia dell'ambiente (C569") and g.endswith(u)
-              and all(x in g for x in ("~/.claude/guardia-sempre.sh", "git reset --hard", "PreToolUse")) and "update_environment" not in g and "chat che cura gli ambienti" in g,
+              and all(x in g for x in ("~/.claude/guardia-sempre.sh", "git reset --hard", "PreToolUse")) and "update_environment" not in g and "kit unico" in g and "chat che cura" not in g,
               "C569: cloud senza niente → in testa, tutti e tre i pezzi e come si ripara, poi la riga del kit", g)
     open(marca, "w").close()
     r_ = riga(cartella, **nube)
@@ -140,6 +140,20 @@ try:
     impostazioni({"permissions": {"deny": divieti}, "hooks": hook})
     g = riga(cartella, **nube)
     controlla("~/.claude/guardia-sempre.sh" in g and "divieti (" not in g, "C569: hook che chiama uno script sparito → avviso", g)
+    # il kit unico mette guardia e divieti nello stesso posto: niente avviso; se però il suo file è sparito, l'avviso torna
+    casa_finta = os.path.join(cartella, "casa-finta")
+    unico = {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command":
+             'K="$CLAUDE_PROJECT_DIR/.claude/hooks/guardia.py"; K="$HOME/.kit-ynoy/corrente/.claude/hooks/guardia.py"; python3 -I "$K"'}]}]}
+    impostazioni({"permissions": {"deny": divieti}, "hooks": unico})
+    g = riga(cartella, HOME=casa_finta, **nube)
+    controlla("~/.claude/guardia-sempre.sh" in g and "PreToolUse" in g, "kit unico nominato ma senza il suo file → avviso", g)
+    scrivi(cartella, "casa-finta/.kit-ynoy/corrente/.claude/hooks/guardia.py", "")
+    g = riga(cartella, HOME=casa_finta, **nube)
+    controlla("guardia dell'ambiente" not in g, "kit unico con la sua guardia e i divieti → nessun avviso", g)
+    impostazioni({"permissions": {"deny": divieti[:2]}, "hooks": unico})
+    g = riga(cartella, HOME=casa_finta, **nube)
+    controlla("divieti (" in g and "PreToolUse" not in g, "kit unico coi divieti a metà → avviso solo su quelli", g)
+    shutil.rmtree(casa_finta)
     for rotto in ("{rotto", "[]", '{"permissions": [], "hooks": "x"}', '{"permissions": {"deny": "rm -rf"}}'):
         impostazioni(rotto)
         g = riga(cartella, **nube)

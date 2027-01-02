@@ -232,6 +232,47 @@ with tempfile.TemporaryDirectory() as tmp:
     controlla(giudizi().get("claude/ferma") == "vecchia" and seste == 0 and "rami" not in sei.split("RIAVVIO")[0].lower(),
               f"il sottofondo finisce il giudizio, l'avvio dopo lo legge e basta ({seste} unioni di prova)")
 
+# E687 (caso aggiunto il 02/01/2027: nessuna prova passava di qui): commit salvati solo nel contenitore e GitHub andato avanti →
+# unione normale; stesse righe cambiate → annullata senza perdere niente; l'unione vale anche partendo da un altro ramo
+for caso in ("file diversi", "stessa riga", "da un altro ramo"):
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        repo, altra = os.path.join(tmp, "repo"), os.path.join(tmp, "altra")
+        git(tmp, "init", "-q", "--bare", "-b", "claude/prova", "origin.git")
+        git(tmp, "init", "-q", "-b", "claude/prova", "repo")
+
+        def salva_in(dove, file, testo):
+            with open(os.path.join(dove, file), "w", encoding="utf-8") as f:
+                f.write(testo)
+            git(dove, "add", "-A")
+            git(dove, "-c", "user.email=p@example.com", "-c", "user.name=p", "commit", "-q", "-m", f"{file} {testo.strip()}")
+        os.makedirs(os.path.join(repo, ".claude"))
+        git(repo, "config", "user.email", "prova@example.com")
+        git(repo, "config", "user.name", "prova")
+        with open(os.path.join(repo, ".claude", "ramo-di-lavoro.txt"), "w") as f:
+            f.write("claude/prova\n")
+        salva_in(repo, "a.txt", "inizio\n")
+        git(repo, "remote", "add", "origin", os.path.join(tmp, "origin.git"))
+        git(repo, "push", "-q", "-u", "origin", "claude/prova")
+        git(tmp, "clone", "-q", "origin.git", "altra")
+        salva_in(altra, "a.txt", "dall'altra chat\n")
+        git(altra, "push", "-q", "origin", "claude/prova")
+        salva_in(repo, "a.txt" if caso == "stessa riga" else "b.txt", "solo qui\n")
+        mio, suo = git(repo, "rev-parse", "HEAD"), git(altra, "rev-parse", "HEAD")
+        if caso == "da un altro ramo":
+            git(repo, "checkout", "-q", "-b", "claude/nato-con-la-chat", "HEAD~1")
+        r = subprocess.run([sys.executable, "-I", HOOK, "--ramo"], cwd=repo, input="{}", capture_output=True, text=True, timeout=120,
+                           env=dict(os.environ, CLAUDE_PROJECT_DIR=repo, AVVIO_TEMPO_HOOK="60"))
+        u = r.stdout + r.stderr
+        ramo, sporco = git(repo, "symbolic-ref", "--short", "HEAD"), git(repo, "status", "--porcelain", "--untracked-files=no")
+        dentro = git(repo, "rev-list", "HEAD").split()
+        if caso == "stessa riga":
+            controlla("ha conflitti" in u and "annullato, niente perso" in u and git(repo, "rev-parse", "HEAD") == mio and not sporco
+                      and not os.path.exists(os.path.join(repo, ".git", "MERGE_HEAD")), f"E687 {caso}: unione annullata, il mio commit resta, niente a metà: " + u[:160])
+        else:
+            controlla("uniti a origin/claude/prova con un merge normale" in u and ramo == "claude/prova" and not sporco and {mio, suo} <= set(dentro)
+                      and git(repo, "show", "HEAD:a.txt") == "dall'altra chat" and git(repo, "show", "HEAD:b.txt") == "solo qui",
+                      f"E687 {caso}: uniti i due lavori, nessuno dei due perso: " + u[:160])
+
 # E330 (rifatto 13/11, Giri 61): fetch fallito = file vecchi → niente 🛑 né «Aspetta Mario», una riga per rileggerle
 with tempfile.TemporaryDirectory() as tmp:
     repo = os.path.join(tmp, "repo")

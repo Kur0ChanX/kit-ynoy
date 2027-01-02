@@ -369,6 +369,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         x.wait(timeout=100)
     controlla(git(origine, 'rev-parse', '-q', '--verify', 'refs/heads/scorta-prova/x') == c2 and not os.path.exists(ko),
               'due invii partiti insieme: arriva la più nuova, nessun segno', git(origine, 'for-each-ref', 'refs/heads/scorta-prova'))
+    scrivi(r, '.git/scorta-ko', 'rifiuto di prima\n')
+    subprocess.run([sys.executable, '-I', os.path.join(HOOKS, 'scorta.py'), 'spingi', c1, 'scorta-prova/x'], cwd=r, env=ambiente, timeout=100)
+    controlla(git(origine, 'rev-parse', '-q', '--verify', 'refs/heads/scorta-prova/x') == c2 and not os.path.exists(ko),
+              'una scorta vecchia già contenuta in quella su GitHub: non torna indietro, e l\'allarme di prima si spegne')
     gancio_che(f'echo "error: RPC failed; HTTP 503 at {CON_PASSWORD} refs/heads/scorta-principale-20261218-01WTjqUtM4X1 {"1" * 40}" >&2\nexit 1\n')
     scrivi(r, 'b.txt', 'guasto mai visto\n')
     hook('scorta.py', 'stop')

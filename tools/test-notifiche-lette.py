@@ -189,4 +189,28 @@ controlla(c == 2 and "Ogni giorno" in err, "sveglia ripetuta (cron): guarda l'ul
 c, err = fine(RIPETUTA + [arriva(1.9)])
 controlla(c == 0 and err == "", "sveglia ripetuta arrivata → silenzio", f"{c} {err}")
 
+# Esame del 01/01/2027 (guasti finti): questi punti nessuna prova li guardava
+ALTRA = dict(voce(fa(1))["trigger"], id="trig_01AltraAltraAltraAltra02", name="Altra")
+ELENCO = {"data": [ALTRA, voce(fa(5), "FAILED", fa(5), NEGATO)["trigger"]]}
+c, err = fine(MESSA + [usa(1, "list_triggers", {}, "g1"), torna(1, ELENCO, "g1")])
+controlla(c == 2 and "SVEGLIA FALLITA" in err and "Altra" not in err, "letta da list_triggers, in mezzo ad altre → stesso avviso, solo la mia", f"{c} {err}")
+import importlib.util
+spec = importlib.util.spec_from_file_location("notifiche_lette", HOOK)
+nl = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(nl)
+for cron, dopo, fino, attesa in (  # il primo gennaio 2027 è venerdì
+        ("7 9 * * 1", "2026-12-25T00:00", "2027-01-01T12:00", "2026-12-28T09:07"),
+        ("7 9 * * 7", "2026-12-25T00:00", "2027-01-01T12:00", "2026-12-27T09:07"),
+        ("CRON_TZ=Europe/Rome 31 8 * * 1-5", "2026-12-31T12:00", "2027-01-01T12:00", "2027-01-01T07:31"),
+        ("0 6 1,15 * *", "2026-12-20T00:00", "2027-01-01T12:00", "2027-01-01T06:00"),
+        ("0 6 13 * 5", "2026-12-26T00:00", "2027-01-01T12:00", "2027-01-01T06:00"),
+        ("0 6 13 * 5", "2026-12-26T00:00", "2026-12-31T12:00", None),
+        ("0 6 * 12 *", "2026-12-26T00:00", "2027-01-01T12:00", "2026-12-31T06:00"),
+        ("*/20 5 * * *", "2026-12-31T12:00", "2027-01-01T05:50", "2027-01-01T05:40"),
+        ("10-12 5 * * *", "2026-12-31T12:00", "2027-01-01T05:50", "2027-01-01T05:12"),
+        ("0 6 * * *", "2027-01-01T06:00", "2027-01-01T12:00", None),
+        ("ogni tanto", "2026-12-20T00:00", "2027-01-01T12:00", None)):
+    avuta = nl.ultima_cron(cron, nl.data(dopo + ":00Z"), nl.data(fino + ":00Z"))
+    controlla((avuta and avuta.strftime("%Y-%m-%dT%H:%M")) == attesa, f"ultima volta di «{cron}» fra {dopo} e {fino}", f"{avuta}")
+
 print(f"OK: {ok_n} controlli di notifiche-lette.py")

@@ -290,7 +290,7 @@ def rimasto_indietro(progetto):
     cose = ([f'{len(ferme)} prove del kit ferme a un kit vecchio ({", ".join(ferme[:3])}{" …" if len(ferme) > 3 else ""})'] if ferme else []) \
         + (['la guardia scritta nelle impostazioni'] if guardia else [])
     return (f'Rimasto indietro rispetto al kit: {" e ".join(cose)}. `python3 -I tools/passa-al-kit-unico.py aggiorna` mette tutto pari '
-            '(i cambi della guardia hanno già il sì di Mario, dato nella Casa del Kit), poi un commit.') if cose else ''
+            '(i cambi della guardia hanno già il sì di Mario, dato nella Casa del Kit: non richiederglielo), poi subito un commit.') if cose else ''
 
 
 def pezzi_nuovi(progetto, elenco, restano):
@@ -420,7 +420,7 @@ def evento(ev, primo, nuovo):
         suoi = [c for c in suoi if c not in notte]
         if nuovi:
             dire.append(f'Ho messo alla versione del kit {len(nuovi)} file veri del progetto (li usano i lavori automatici su GitHub): '
-                        f'{", ".join(nuovi)}. Salvali col prossimo commit.')
+                        f'{", ".join(nuovi)}. Salvali adesso con un commit: il sì di Mario c\'è già (Casa del Kit).')
         indietro = rimasto_indietro(progetto)
         if indietro:
             dire.append(indietro)
