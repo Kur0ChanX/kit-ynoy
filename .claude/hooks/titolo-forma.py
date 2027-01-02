@@ -16,7 +16,7 @@ Su `set_session_title` e `create_session` (strumenti di claude-code-remote) cont
   «risolvimi i punti di domanda falsi … [solo quando] qualcuno mi ha fatto una domanda»). Mai il «❔».
 - C536 (Mario 22/11, la Controllo 12 appena aperta con «❓1»): `create_session` mai col «❓»: la sessione nuova non ha
   ancora chiesto niente (le domande di prima restano in «⚠️ Aspettano te»).
-Eccezione: i titoli che cominciano con «✗ DOPPIONE» (E44).
+Eccezioni: i titoli che cominciano con «✗ DOPPIONE» (E44) e la «postina» che porta una proposta alla casa del kit.
 Titolo sbagliato → nega lo strumento col motivo e un esempio giusto. Qualunque errore del controllo: silenzio.
 C6 01-1 (in prova, spento di serie): con `.claude/progetto.json` › "titolo_auto": {"segno": true} un titolo giusto nella
 forma ma col « ❓N» sbagliato lo corregge l'hook (`updatedInput`), così lo Stop non blocca più solo per quello.
@@ -42,6 +42,7 @@ except ImportError as guasto:  # kit installato a metà: si scrive il guasto (to
 
 FORME, CAPO, NOME = titoli.FORME, titoli.CAPO, titoli.NOME
 TETTO_COSA = 24
+SEGNO_PROPOSTA = '📮 PROPOSTA PER IL KIT'  # lo stesso di controlla-nuova-sessione.py (la prova le fa passare tutte e due)
 STRUMENTO = re.compile(r'(?:^|__)(set_session_title|create_session)$')
 ESEMPI = ('«<icona> 🟢 ABC Main r46 · colori Planner» · «<icona> 🟡 Dov\'è r8 ❓1 · foto da ridare» · chiusa '
           '«<icona> 🔴 Scorte r67 · v118 online»')
@@ -214,6 +215,8 @@ def main():
         return 0
     progetto = os.environ.get('CLAUDE_PROJECT_DIR') or dati.get('cwd') or os.getcwd()
     nuova = strumento.group(1) == 'create_session'
+    if nuova and str((dati.get('tool_input') or {}).get('prompt') or '').lstrip().startswith(SEGNO_PROPOSTA):
+        return 0  # la «postina» vive pochi minuti e non è di nessuna catena: la controlla controlla-nuova-sessione.py (02/01, RVC)
     chiesto, conf = titolo, {}
     sid = (os.environ.get('CLAUDE_CODE_REMOTE_SESSION_ID') or '').split('_', 1)[-1]
     bersaglio = str((dati.get('tool_input') or {}).get('session_id') or '').split('_', 1)[-1]

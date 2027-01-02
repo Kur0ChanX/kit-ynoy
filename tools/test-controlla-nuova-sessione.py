@@ -2,6 +2,7 @@
 """Prova di .claude/hooks/controlla-nuova-sessione.py (E69, E295, E296, C474). Uso: python3 -I tools/test-controlla-nuova-sessione.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,7 +14,7 @@ RAMO = 'claude/rvc-ramo-definitivo'
 errori = 0
 
 
-def prova(nome, entrata, giusto, cartella, strumento='mcp__claude-code-remote__create_session', registro=None, mario=('ciao',)):
+def prova(nome, entrata, giusto, cartella, strumento='mcp__claude-code-remote__create_session', registro=None, mario=('ciao',), hook=None):
     global errori
     dati = {'tool_name': strumento, 'tool_input': entrata, 'cwd': cartella}
     if registro:  # C474: registro finto di questa sessione (motore e impegno dell'ultima risposta)
@@ -23,7 +24,7 @@ def prova(nome, entrata, giusto, cartella, strumento='mcp__claude-code-remote__c
                 f.write(json.dumps({'type': 'user', 'message': {'content': parole}}) + '\n')
             f.write(json.dumps({'type': 'assistant', 'effort': registro[1], 'message': {'model': registro[0]}}) + '\n')
     env = dict(os.environ, CLAUDE_PROJECT_DIR=cartella)
-    r = subprocess.run([sys.executable, '-I', HOOK], input=json.dumps(dati), capture_output=True, text=True, env=env)
+    r = subprocess.run([sys.executable, '-I', os.path.join(os.path.dirname(HOOK), hook) if hook else HOOK], input=json.dumps(dati), capture_output=True, text=True, env=env)
     negato = '"deny"' in r.stdout
     ok = (not negato) if giusto else negato
     if not ok:
@@ -83,6 +84,16 @@ with tempfile.TemporaryDirectory() as d:
     prova('K14: postina giusta da un progetto (qui impegno medio)', postina, True, d, registro=opus)
     prova('postina: segue l\'Opus di questa chat, anche più nuovo della riserva', dict(postina, model='claude-opus-9-9'), True, d,
           registro=('claude-opus-9-9', 'medium'))
+    # 02/01 (RVC): questo controllo la faceva passare e quello dei titoli la fermava. Una strada che la guida insegna passa da TUTTI.
+    with open(os.path.join(QUI, '..', '.claude', 'settings.json'), encoding='utf-8') as f:
+        gruppi = json.load(f)['hooks']['PreToolUse']
+    tutti = {m[1] for g in gruppi if 'create_session' in g.get('matcher', '') for h in g['hooks']
+             for m in re.finditer(r'hooks/([\w-]+\.py)', h['command'])}
+    for titolo in ('📮 Postina · proposta per il kit da Progetto Main', 'Proposta per il kit'):
+        for nome_hook in sorted(tutti):
+            prova(f'postina «{titolo}»: {nome_hook}', dict(postina, title=titolo), True, d, registro=opus, hook=nome_hook)
+    prova('sessione normale col titolo della postina: fermata', dict(giusta, title='📮 Postina · proposta per il kit'), False, d,
+          registro=opus, hook='titolo-forma.py')
     prova('postina da una chat con Fable: resta Opus', postina, True, d, registro=('claude-fable-5-2', 'medium'))
     prova('K14: postina senza il segno in testa', dict(postina, prompt='[AVVIO] 📮 PROPOSTA PER IL KIT …'), False, d)
     prova('K14: postina col ramo del progetto', dict(postina, source_revision=RAMO), False, d)

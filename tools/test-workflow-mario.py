@@ -134,6 +134,19 @@ def prova():
         nega(base, [mario("usa ultracode"), mario("ferma ultra code")], "«ferma ultra code»: spento", "spento")
         nega(base, [mario("cos'è ultra code?")], "«cos'è ultra code?»: domanda")
         nega(base, [mario("il codice è ultra codificato")], "«ultra codificato»: un'altra parola")
+        # 02/01 (RVC): nelle chat lunghe il controllo scadeva e fermava anche l'ordine. Registro da 120 MB: si conta il lavoro del
+        # processore, non l'orologio (il 150 ci metteva più di 1,5 secondi, adesso circa un decimo).
+        lungo = os.path.join(base, "lungo.jsonl")
+        esito_lungo = json.dumps({"type": "user", "message": {"role": "user", "content": [
+            {"type": "tool_result", "content": "uscita di un comando, riga di prova " * 3300}]}}, ensure_ascii=False) + "\n"
+        for nome, prima, atteso in (("ordine in cima", [mario("usa ultracode")], ""), ("mai scritto", [mario("continua")], "deny")):
+            with open(lungo, "w", encoding="utf-8") as f:
+                f.writelines(json.dumps(v, ensure_ascii=False) + "\n" for v in prima)
+                f.writelines(esito_lungo for _ in range(1000))
+            prima_cpu = os.times().children_user
+            controlla(hook(base, [], percorso=lungo)[0] == atteso, f"chat lunga, {nome}: esito «{atteso or 'parte'}»")
+            usati = os.times().children_user - prima_cpu
+            controlla(usati < 0.9, f"chat lunga, {nome}: {usati:.1f} s di lavoro, al massimo 0,9")
     finally:
         shutil.rmtree(base, ignore_errors=True)
 

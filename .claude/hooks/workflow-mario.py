@@ -6,7 +6,7 @@ mai da solo, mai per un messaggio girato da un'altra chat, una sveglia, un avvis
 Niente eredità fra le sessioni (C483, Mario 12/11/2026 ~20:10 «perché scrivi ultracode dopo avvio non c'è piú quella
 regola in quel modo»): i copioni si decidono caso per caso, e Claude li propone a Mario col costo quando ne vale la pena.
 
-PreToolUse su `Workflow`: legge la trascrizione della sessione e guarda, in ordine, i soli messaggi scritti da una
+PreToolUse su `Workflow`: legge la trascrizione della sessione dal fondo e guarda i soli messaggi scritti da una
 persona (`origin.kind` = «human», anche quelli arrivati a turno in corso):
 - «ultracode», oppure «usa / lancia / avvia / vai con il workflow» → acceso (non se la frase è una domanda);
 - «ferma / niente / senza / spegni / basta / stop / non usare ultracode» (o workflow) → spento.
@@ -21,9 +21,10 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I la cartella dell'hook non c'è
 sys.dont_write_bytecode = True  # niente __pycache__ nel progetto: due chat lo salverebbero in due modi
 try:
+    import fondo_registro
     import mittente
-except ImportError:  # kit installato a metà: il guasto si vede dentro main, che lo scrive e lascia passare
-    mittente = None
+except ImportError:  # kit installato a metà: il guasto si vede dentro main, che ferma e lo dice
+    mittente = fondo_registro = None
 
 ULTRA = r'ultra[\s-]?code?'  # come lo scrive davvero Mario, anche a voce: «ultracod», «Ultra Code» (C22)
 ACCENDE = re.compile(r'\b' + ULTRA + r'\b|\b(?:usa|usare|lancia|avvia|parti|vai)\b[^\n.?!]{0,30}\bworkflow\b', re.I)
@@ -52,23 +53,22 @@ def messaggio_di_mario(voce):
 
 
 def stato(percorso):
-    """→ (acceso, parole che hanno deciso) leggendo tutta la trascrizione."""
-    acceso, parole = False, ''
-    with open(percorso, encoding='utf-8', errors='replace') as f:
-        for riga in f:
-            if not RIGA.search(riga):
-                continue  # la gran parte delle righe: niente da leggere
-            try:
-                voce = json.loads(riga)
-            except ValueError:
-                continue
-            testo = messaggio_di_mario(voce)
-            if not testo:
-                continue
-            esito = cosa_dice(testo)
-            if esito:
-                acceso, parole = esito == 'accende', testo[:120]
-    return acceso, parole
+    """→ (acceso, parole che hanno deciso): si legge dal fondo e ci si ferma al primo messaggio di Mario che decide. Le righe non sue si
+    saltano prima di cercarci le parole: nelle chat lunghe il controllo scadeva e fermava anche il suo ordine (RVC, 02/01)."""
+    with open(percorso, 'rb'):
+        pass  # registro che non si apre: l'errore arriva a main, che ferma e lo dice
+    for riga in fondo_registro.righe_dal_fondo(percorso):
+        if '"tool_result"' in riga or '"user"' not in riga and 'queued_command' not in riga or not RIGA.search(riga):
+            continue
+        try:
+            voce = json.loads(riga)
+        except ValueError:
+            continue
+        testo = messaggio_di_mario(voce)
+        esito = cosa_dice(testo) if testo else ''
+        if esito:
+            return esito == 'accende', testo[:120]
+    return False, ''
 
 
 def nega(motivo):
